@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-MYTERMUX_VERSION="1.5.0"
+MYTERMUX_VERSION="1.5.1"
 
 function alertFinish() {
 

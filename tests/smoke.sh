@@ -338,6 +338,8 @@ if [[ -n $PY ]]; then
 fi
 check "tealdeer is in the package list" 'sed -n "/^PACKAGES=(/,/^)/p" "$REPO/helper/package.sh" | grep -qw tealdeer'
 check "the zsh setup loads fit.zsh" 'grep -q "^source \$HOME/.scripts/zsh/fit.zsh" "$REPO/.zshrc"'
+check "the zsh setup loads android.zsh" 'grep -q "^source \$HOME/.scripts/zsh/android.zsh" "$REPO/.zshrc"'
+check "the ss Screenshots shortcut isn't overridden" '! grep -qE "^(function ss|ss\(\))" "$REPO/.scripts/zsh/android.zsh"'
 check "df -h and du -h are never re-wrapped" 'grep -q "(df|du|free|ls|sort" "$REPO/.scripts/zsh/fit.zsh"'
 
 # --- Aliases ----------------------------------------------------------------

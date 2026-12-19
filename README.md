@@ -310,6 +310,7 @@ Type `tips` to search all of them. Enter puts the command on your prompt, so you
 | `tips` | Search every airierTermux command |
 | `tldr tar` | Short examples for any command ([more](#tldr-examples-for-any-command)) |
 | `h gh repo` | Fit any command's output to your screen ([more](#text-that-fits-your-screen)) |
+| `lanscan` | List the devices on your Wi-Fi (needs `pkg install nmap`) |
 | `storage` | Let Termux see your phone's files (if you said no during install) |
 | `sd` `dl` `dcim` `ss` `ms` `ds` | Jump to main storage, Downloads, Camera, Screenshots, Movies, Documents |
 | `open file.pdf` | Open a file in an Android app |
@@ -438,6 +439,33 @@ It checks the Termux app, packages, your shell and plugins, the font and colors,
 zsh plugins: history search with fzf (Ctrl+R), suggestions as you type, and syntax highlighting. Neovim with NvChad is set up only if you say yes during install.
 
 ## Troubleshooting
+
+<details>
+<summary><strong>"Permission denied" from ip, arp, route or netstat</strong></summary>
+
+Android doesn't let apps read some network details without root, so these fail in any Termux. airierTermux catches them and shows what works instead:
+
+| You type | You get |
+| --- | --- |
+| `ip a`, `ip link` | Your networks and addresses (from `ifconfig`, which still works) |
+| `ifconfig wlan0` | That network only (plain Termux shows nothing here) |
+| `ip neigh`, `arp -a` | A pointer to `lanscan`, which finds the devices on your Wi-Fi with nmap |
+| `ip route`, `route -n` | A note, and `myip` for your addresses |
+| `netstat` | A note, and `nmap localhost` for this phone's open ports |
+
+`ss` is airierTermux's Screenshots folder shortcut, not the network tool.
+
+</details>
+
+<details>
+<summary><strong>Termux or SSH closes by itself ("Process completed (signal 9)")</strong></summary>
+
+Android stops apps that start many background processes, and some phones (Infinix, Tecno, Xiaomi, Samsung) are stricter than others. To stop it:
+
+1. Settings > Apps > Termux > Battery: **Unrestricted** (or "Don't optimize"). Turn on Auto-start or Background activity if your phone has them.
+2. Turn on Developer options (Settings > About phone, tap Build number 7 times), then in Developer options turn on **Disable child process restrictions**.
+
+</details>
 
 <details>
 <summary><strong>"App not installed" when adding Termux:API or Termux:Widget</strong></summary>

@@ -3,6 +3,25 @@
 All changes airierTermux makes to the original
 [myTermux](https://github.com/mayTermux/myTermux) by xShin.
 
+## 1.5.1 (20 December 2026)
+
+### Fixed
+
+- "Permission denied" from network commands. Android blocks apps from
+  netlink and /proc/net, so `ip a`, `ip route`, `ip neigh`, `arp`,
+  `route` and `netstat` failed. `ip a` and `ip link` now show your
+  networks with ifconfig, and the rest say in one line what Android hides
+  and what to use instead.
+- `ifconfig` no longer warns about /proc/net/dev, and `ifconfig wlan0`
+  shows that network instead of nothing.
+
+### Added
+
+- `lanscan`: list the devices on your Wi-Fi with nmap, since Android hides
+  the list the phone already has.
+- Troubleshooting for Termux or SSH closing by itself: Android's limit on
+  background processes, and how to lift it.
+
 ## 1.5.0 (19 December 2026)
 
 ### Added
