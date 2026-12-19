@@ -9,7 +9,7 @@ alias chfont="~/.scripts/fonts/fonts.sh"
 # After `airier update`, reopen the shell so the changes are live at once.
 function airier {
   command airier "$@" || return
-  if [[ $1 == update ]]; then
+  if [[ $1 == update || $1 == restore ]]; then
     export AIRIER_SKIP_AUTOSTART=1
     exec zsh
   fi

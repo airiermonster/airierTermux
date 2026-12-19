@@ -3,6 +3,7 @@
 # airier - keep your airierTermux setup up to date.
 #
 #   airier update    pull the latest from your repo and re-apply it
+#   airier restore   undo an update: put back the files from a backup
 #   airier version   show the installed version
 #   airier help      show this help
 #
@@ -120,16 +121,63 @@ update() {
   echo -e "${GREEN}✓${RESET} Updated. $(version | head -n 1)"
 }
 
+# Back up the files that `restore` is about to overwrite, so a restore can be
+# undone too.
+backupFilesIn() {
+  local ARCHIVE="$1" LABEL="$2" OUT
+  OUT="${BACKUP_DIR}/${LABEL}-$(date +%Y%m%d-%H%M%S).tar.gz"
+  tar -tzf "${ARCHIVE}" | grep -v '/$' \
+    | while read -r FILE; do [[ -e ${HOME}/${FILE} ]] && echo "${FILE}"; done \
+    | tar -C "${HOME}" -czf "${OUT}" -T - 2> /dev/null
+  echo "${OUT}"
+}
+
+restore() {
+  local BACKUPS=() ARCHIVE SAVED
+  mapfile -t BACKUPS < <(ls -1t "${BACKUP_DIR}"/*.tar.gz 2> /dev/null)
+  (( ${#BACKUPS[@]} )) || fail "No backups yet. airier update makes one before it changes anything."
+
+  if [[ -n $1 ]]; then
+    ARCHIVE="$1"
+    [[ -f ${ARCHIVE} ]] || ARCHIVE="${BACKUP_DIR}/$1"
+    [[ -f ${ARCHIVE} ]] || fail "No backup called '$1'. Run airier restore to see the list."
+  elif command -v fzf &> /dev/null; then
+    ARCHIVE="$(printf '%s\n' "${BACKUPS[@]##*/}" | fzf \
+      --prompt "backup › " \
+      --header "Newest first · Enter restore · Esc cancel" \
+      --layout reverse --height 50% \
+      --preview "tar -tzf '${BACKUP_DIR}/{}' | grep -v '/\$' | head -50" \
+      --preview-window down,60%,border-top)"
+    [[ -n ${ARCHIVE} ]] || { echo "Nothing restored."; return 0; }
+    ARCHIVE="${BACKUP_DIR}/${ARCHIVE}"
+  else
+    echo "Backups, newest first:"
+    printf '  %s\n' "${BACKUPS[@]##*/}"
+    echo "Restore one with: airier restore <name>"
+    return 0
+  fi
+
+  step "Saving your current files first"
+  SAVED="$(backupFilesIn "${ARCHIVE}" "before-restore")"
+  echo "  Saved to ${SAVED}"
+
+  step "Restoring $(basename "${ARCHIVE}")"
+  tar -C "${HOME}" -xzf "${ARCHIVE}" || fail "Couldn't unpack ${ARCHIVE}."
+  command -v termux-reload-settings &> /dev/null && termux-reload-settings
+  echo -e "${GREEN}✓${RESET} Restored. To undo this, run: airier restore $(basename "${SAVED}")"
+}
+
 main() {
   case "$1" in
     update)  shift; update "$@" ;;
+    restore) shift; restore "$@" ;;
     version) version ;;
     ""|help|-h|--help)
-      sed -n '3,10p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '3,11p' "$0" | sed 's/^# \{0,1\}//'
       ;;
     *)
       echo -e "${YELLOW}Unknown command '$1'.${RESET}"
-      sed -n '3,10p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '3,11p' "$0" | sed 's/^# \{0,1\}//'
       return 1
       ;;
   esac

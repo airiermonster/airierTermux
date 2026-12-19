@@ -54,6 +54,8 @@ airier update
 
 This pulls the latest version from this repo, re-applies the dotfiles, installs any new packages and reloads your shell. Your color scheme, font, prompt theme and login password are kept. Every file it replaces is saved first in `~/.airier-backups/`.
 
+Changed your mind? `airier restore` lists your backups (newest first) and puts back the one you pick. It saves your current files first, so a restore can be undone the same way.
+
 Run `airier version` to see what you have installed.
 
 ## Handy Commands
@@ -63,6 +65,7 @@ Run `airier version` to see what you have installed.
 | `lockon` / `lockoff` | Turn on a password screen for new Termux sessions (only a salted hash is stored), or turn it off |
 | `gitcom fix the login screen` | `git commit -m` without needing quotes |
 | `convi in.mp4 out.mp4` | Convert a video to H.264 |
+| Keyboard bar | The top row of extra keys is one-tap editing: SAVE, UNDO, COPY, PASTE, FIND, ALL, PGUP and PGDN. Swipe up on SAVE for redo, and on PASTE for the Android clipboard |
 | `ff` / `rxfetch` | Show system info. The fetch screen appears on its own only in your first session, not in every tab or tmux pane |
 
 ## Video Installation
@@ -119,39 +122,23 @@ git clone --depth=1 https://github.com/airiermonster/airierTermux.git
 cd airierTermux
 ```
 
-- export variable `COLUMNS` and `LINES`
-
-> This variable function so that the installer script can read the
-> `column` and `row` widths of Termux Application so that later it
-> matches the output during the installation process.
-
-```bash
-export COLUMNS LINES
-```
-
-- Execute Installer
+- Run the installer
 
 ```bash
 ./install.sh
 ```
 
-![Error](https://user-images.githubusercontent.com/64394320/170210843-a4ee5203-2892-4083-81a8-fe89981cac80.png)
-
-> If you get error message `Please Zoom Out`.
-> Zoom Out on Termux Application then run again the script
-
-> If the row and column widths of the application are correct,
-> the script will automatically run, like this:
-
-![banner_out](https://user-images.githubusercontent.com/64394320/170211059-9d740d4f-b657-4da5-a319-a3e09af0be3b.png)
-
-> Then follow the installation until it's finished. When it's done it opens your new zsh right away. There's no need to restart Termux.
+> It works on a phone held upright: on a narrow screen it shows plain lists instead of wide tables, so there's no need to zoom out.
+>
+> It asks whether to set up Neovim with NvChad. Say no if you don't use Neovim; Fresh is the default editor either way.
+>
+> When it's done it opens your new zsh right away. There's no need to restart Termux.
 
   </details>
 
 ## :camera_flash: Screenshots
 
-> Screenshots are from the original myTermux project.
+> These screenshots are from the original myTermux project. To replace them with your own, see [docs/screenshots](docs/screenshots/README.md).
 
 > This screenshot take by [**Awesomeshot**](https://github.com/mayTermux/awesomeshot) and system fetch by [**rxfetch-termux**](https://github.com/mayTermux/rxfetch-termux)
 
