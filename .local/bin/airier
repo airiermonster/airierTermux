@@ -68,13 +68,14 @@ update() {
   REPO="$(findRepo)" || fail "Can't find your airierTermux folder. Clone it again:
   git clone https://github.com/airiermonster/airierTermux.git ~/airierTermux"
 
-  step "Pulling the latest changes into ${REPO}"
+  step "Getting the latest version (${REPO/#${HOME}/\~})"
   local BEFORE
   BEFORE="$(git -C "${REPO}" rev-parse HEAD)"
-  git -C "${REPO}" pull --ff-only || fail "Couldn't pull. If you changed files in ${REPO}, commit or stash them first."
+  git -C "${REPO}" pull --ff-only -q || fail "Couldn't pull. If you changed files in ${REPO}, commit or stash them first."
 
   if [[ $(git -C "${REPO}" rev-parse HEAD) == "${BEFORE}" && $1 != --force ]]; then
-    echo -e "${GREEN}✓${RESET} Already up to date. (Use 'airier update --force' to re-apply anyway.)"
+    echo -e "${GREEN}✓${RESET} Already up to date."
+    echo "  To apply it again anyway: airier update --force"
     return 0
   fi
 
