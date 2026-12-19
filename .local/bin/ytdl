@@ -1,134 +1,92 @@
 #!/usr/bin/env bash
+#
+# ytdl - download videos and audio with yt-dlp.
+#
+#   ytdl <link>          best quality video (mp4)
+#   ytdl mp4 <link>      video as mp4
+#   ytdl webm <link>     video as webm
+#   ytdl audio <link>    best audio, as it comes
+#   ytdl mp3 <link>      audio as mp3
+#   ytdl format <link>   list every format, then pick one
+#   ytdl update          update yt-dlp (do this when downloads start failing)
+#
+# Files go to your phone's Downloads folder when Termux can see it (run
+# `storage` once), otherwise to ~/Downloads.
 
-based="\e[39m"
-danger="\e[91m"
-warning="\e[93m"
-success="\e[92m"
-paramerror="\n[\e[93mERROR$based] >$danger Unknown"
-paramlist="\n[\e[93mPARAMLIST$based] >$success "
-dir=`cd $(dirname $0); pwd`
+YELLOW="\e[93m"
+GREEN="\e[92m"
+RESET="\e[0m"
 
-function helpall() {
-
-    echo -e "$paramerror $1 '$2'$based"
-    help
-    echo ""
-    read -n 1 -s -r -p "Press any key to exit "
-    exit 1
-    
+ask() {  # ask <question>: yes unless the answer starts with n
+  local REPLY
+  read -r -p "$1 [Y/n] " REPLY
+  [[ ! ${REPLY} =~ ^[Nn] ]]
 }
 
-function handle_ctrl_c() {
-
-  echo -e "
-\n[\e[93mERROR$based] >$danger $1"
-  echo -e "$based"
-  read -n 1 -s -r -p "Press any key to exit "
+need() {  # need <command> <package> <why>: install it on first use
+  command -v "$1" &> /dev/null && return 0
+  echo -e "${YELLOW}$1 isn't installed yet.${RESET} $3"
+  # $2 may name several packages, so it is split on purpose.
+  # shellcheck disable=SC2086
+  ask "Install it now?" && pkg install -y $2 && return 0
+  echo "Can't continue without $1."
   exit 1
-
 }
 
-# ytdl function
-function ytdl() {
-
-  syntax="youtube-dl"
-  paramcode="-F"
-  paramdowncode="-f"
-  best="bestvideo+bestaudio --merge-output-format mp4"
-  fcwebm="248"
-  fcaudio="251"
-  fcmp4="22"
-  fcmp3="--extract-audio --audio-format mp3"
-
-  # ytdl Case
-  case "$1" in
-
-    best )
-      $syntax $paramdowncode $best $2
-    ;;
-
-    webm )
-      $syntax $paramdowncode $fcwebm $2
-    ;;
-
-    audio )
-      $syntax $paramdowncode $fcaudio $2
-    ;;
-
-    mp4 )
-      $syntax $paramdowncode $fcmp4 $2
-    ;;
-
-    mp3 )
-      $syntax $fcmp3 $2
-    ;;
-
-    format )
-      $syntax $paramcode $2
-      echo ""
-      read -p $'[\e[93mASK\e[0m] > Input the format code to specify download: ' fcode
-      echo -e "Downloading...\n"
-      $syntax $paramdowncode $fcode $2
-    ;;
-
-    * )
-      helpall Parameter $1
-    ;;
-
-  esac
+outputDir() {
+  if [[ -d ${HOME}/storage/downloads ]] && ls "${HOME}/storage/downloads" &> /dev/null; then
+    echo "${HOME}/storage/downloads"
+  else
+    mkdir -p "${HOME}/Downloads"
+    echo "${HOME}/Downloads"
+  fi
 }
 
-# Function Help
-function help() {
-
-  echo -e "\nusage: bash $dir/ytdl [parameter1] [parameter2]
-  ${paramlist} • [webm]   [link] > ${based}to Download Video with format webm
-               ${success}• [audio]  [link] > ${based}to Download Video with format audio only (webm)
-               ${success}• [mp3]    [link] > ${based}to Downlaod Audio only format mp3
-               ${success}• [mp4]    [link] > ${based}to Download Video with format mp4
-               ${success}• [format] [link] > ${based}to print the format code
-               ${success}• [best]   [link] > ${based}to Download Video + Audio (Merge) with bestvideo + bestaudio
-               ${success}• [help]          > ${based}to print this help"
-
+download() {  # download <needs-ffmpeg yes|no> <yt-dlp options...> -- <link>
+  local FFMPEG="$1" DIR STATUS
+  shift
+  need yt-dlp "python-yt-dlp yt-dlp-ejs" "It does the downloading."
+  [[ ${FFMPEG} == yes ]] && need ffmpeg ffmpeg "It joins video and audio and makes mp3s (a big download, once)."
+  DIR="$(outputDir)"
+  yt-dlp -P "${DIR}" -o "%(title).150B [%(id)s].%(ext)s" "$@"
+  STATUS=$?
+  if (( STATUS == 0 )); then
+    # Make it show up in the Gallery and music apps.
+    [[ ${DIR} == "${HOME}/storage/downloads" ]] && command -v termux-media-scan &> /dev/null \
+      && timeout 10 termux-media-scan -r "${DIR}" &> /dev/null
+    echo -e "${GREEN}✓${RESET} Saved in ${DIR/#${HOME}/\~}"
+  else
+    echo -e "${YELLOW}The download failed.${RESET} Sites change often; try: ytdl update"
+  fi
+  return "${STATUS}"
 }
 
-# Main case
+help() { sed -n '3,15p' "$0" | sed 's/^# \{0,1\}//'; }
+
+LINK="$2"
+needLink() { [[ -n ${LINK} ]] || { echo "Give a link: ytdl $1 <link>"; exit 1; }; }
+
 case "$1" in
-
-  best )
-    ytdl best $2
-  ;;
-
-  webm )
-    ytdl webm $2
-  ;;
-  
-  audio )
-    ytdl audio $2
-  ;;
-
-  mp4 )
-    ytdl mp4 $2
-  ;;
-
-  mp3 )
-    ytdl mp3 $2
-  ;;
-
-  format )
-    ytdl format $2
-  ;;
-
-  help )
-    help
-  ;;
-
-  "" )
-    helpall Parameter $1
-  ;;
-  
-  * )
-    helpall Parameter $1
-  ;;
-
+  http*|www.*)
+    LINK="$1"
+    download yes -f "bv*+ba/b" --merge-output-format mp4 -- "${LINK}"
+    ;;
+  best)   needLink best; download yes -f "bv*+ba/b" --merge-output-format mp4 -- "${LINK}" ;;
+  mp4)    needLink mp4; download yes -f "bv*[ext=mp4]+ba[ext=m4a]/b[ext=mp4]/b" --merge-output-format mp4 -- "${LINK}" ;;
+  webm)   needLink webm; download yes -f "bv*[ext=webm]+ba[ext=webm]/b[ext=webm]/b" -- "${LINK}" ;;
+  audio)  needLink audio; download no -f "ba/b" -- "${LINK}" ;;
+  mp3)    needLink mp3; download yes -x --audio-format mp3 -f "ba/b" -- "${LINK}" ;;
+  format)
+    needLink format
+    need yt-dlp "python-yt-dlp yt-dlp-ejs" "It does the downloading."
+    yt-dlp -F -- "${LINK}" || exit 1
+    read -r -p "Format code to download (like 137+140): " CODE
+    [[ -n ${CODE} ]] || exit 0
+    download yes -f "${CODE}" -- "${LINK}"
+    ;;
+  update)
+    pkg install -y python-yt-dlp yt-dlp-ejs
+    ;;
+  ""|help|-h|--help) help ;;
+  *) echo "Unknown option '$1'."; help; exit 1 ;;
 esac

@@ -2,7 +2,7 @@
 
 PACKAGES=(
   awesomeshot bat curl eza fastfetch fresh-editor fzf gh git
-  imagemagick inotify-tools lf micro mosh neofetch neovim
+  imagemagick inotify-tools lf micro mosh neovim
   nodejs-lts openssh python termux-api tilde tmux
   unzip wget zsh
 )

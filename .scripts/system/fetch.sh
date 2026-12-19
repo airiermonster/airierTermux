@@ -83,7 +83,7 @@ function fetchStorage() {
     -m        Show fetch storage mounted path
     -s        Show fetch storage total size
     -u        Show fetch storage total used
-    -n        Show fetch storage for neofetch output
+    -n        Show fetch storage in a short, one-line form
     -p        Show fetch storage percentage
     -h        Print help message
     "

@@ -10,6 +10,13 @@ function show() {
   ip -br -c $1 $2
 }
 
+# Newer Android blocks `ip` for apps. Show what myip can still read.
+if ! ip -br addr show &> /dev/null; then
+  echo -e "${COLOR_WARNING}This Android version doesn't let apps run 'ip', so here's what's available:${COLOR_BASED}\n"
+  bash "${HOME}/.scripts/system/ip.sh" all
+  exit
+fi
+
 echo -e "\n"
 echo -e "           ${COLOR_SUCCESS}┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓"
 echo -e "           ┃  ${COLOR_WARNING}Information Address Show${COLOR_SUCCESS}  ┃"
