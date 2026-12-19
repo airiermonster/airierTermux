@@ -1,0 +1,228 @@
+#!/usr/bin/env python3
+"""fitcols - re-wrap text to the screen so long lines keep their columns.
+
+    some-command --help | fitcols
+    fitcols FILE
+    fitcols --save COPY       also keep the unwrapped text in COPY
+
+A terminal wraps a long line back to the left edge, which breaks help
+screens and tables apart. fitcols wraps it under its own column instead:
+
+    airier sync    save changes you made on this phone to
+                   your GitHub repo
+
+It recognises two-column lines (a name, two or more spaces, a description),
+bullet and numbered lists, "usage:" lines, and plain indented text. Colours
+are kept. Lines that already fit are left alone, so it is safe to run twice.
+
+The width is the terminal's at the moment it runs. FITCOLS_WIDTH overrides it.
+"""
+
+import os
+import re
+import sys
+import unicodedata
+
+ANSI = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)")
+
+# A name, then two or more spaces, then a description.
+TWO_COLUMN = re.compile(r"^(\s*)(\S(?:.*?\S)?)(\s{2,})(?=\S)")
+# "- item", "* item", "• item", "1. item", "2) item"
+LIST_ITEM = re.compile(r"^(\s*)(?:[-*•+]|\d{1,3}[.)])\s+(?=\S)")
+# "usage: git [-v | --version] ..." hangs after the command name.
+USAGE = re.compile(r"^(\s*)(?:usage|Usage|USAGE):?\s+\S+\s+(?=\S)")
+
+
+def width_of(text):
+    """Screen columns taken by text without colour codes."""
+    total = 0
+    for ch in text:
+        if unicodedata.combining(ch) or ch in "​‌‍‎‏﻿":
+            continue
+        total += 2 if unicodedata.east_asian_width(ch) in ("W", "F") else 1
+    return total
+
+
+def plain(text):
+    return ANSI.sub("", text)
+
+
+def screen_width():
+    forced = os.environ.get("FITCOLS_WIDTH", "")
+    if forced.isdigit() and int(forced) > 10:
+        return int(forced)
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            return os.get_terminal_size(stream.fileno()).columns
+        except (OSError, ValueError):
+            pass
+    try:
+        with open("/dev/tty") as tty:
+            return os.get_terminal_size(tty.fileno()).columns
+    except OSError:
+        pass
+    columns = os.environ.get("COLUMNS", "")
+    return int(columns) if columns.isdigit() else 80
+
+
+def tokens(text):
+    """Split into (word, visible width) pairs, keeping colour codes attached
+    to the words so wrapping never cuts through them."""
+    out = []
+    for piece in re.split(r"( +)", text):
+        if not piece:
+            continue
+        out.append((piece, width_of(plain(piece))))
+    return out
+
+
+def hard_split(word, room):
+    """Cut a word longer than a whole line, colour codes kept whole."""
+    parts, current, used = [], "", 0
+    for chunk in re.split(r"(\x1b\[[0-9;?]*[ -/]*[@-~])", word):
+        if ANSI.fullmatch(chunk or "x"):
+            current += chunk
+            continue
+        for ch in chunk:
+            w = width_of(ch)
+            if used + w > room and used:
+                parts.append(current)
+                current, used = "", 0
+            current += ch
+            used += w
+    if current:
+        parts.append(current)
+    return parts
+
+
+def wrap(head, rest, hang, width):
+    """head stays at the start of the first row; rest flows after it and
+    onto new rows that start `hang` columns in."""
+    lines = []
+    line = head
+    col = width_of(plain(head))
+    start = col  # where this row's own text begins
+    space = ""
+    for word, w in tokens(rest):
+        if not word.strip():
+            space = word
+            continue
+        gap = len(space) if col > start else 0
+        if col + gap + w <= width:
+            line += (space if col > start else "") + word
+            col += gap + w
+        elif w > width - hang:
+            # Longer than a whole row (a URL, say): cut it.
+            if col > start or line.strip():
+                lines.append(line.rstrip())
+            parts = hard_split(word, width - hang)
+            for part in parts[:-1]:
+                lines.append(" " * hang + part)
+            line = " " * hang + parts[-1]
+            col = start = hang
+            col += width_of(plain(parts[-1]))
+        else:
+            lines.append(line.rstrip())
+            line = " " * hang + word
+            start = hang
+            col = hang + w
+        space = ""
+    lines.append(line.rstrip())
+    return lines
+
+
+def char_index_for_columns(visible, columns):
+    used = 0
+    for index, ch in enumerate(visible):
+        if used >= columns:
+            return index
+        used += width_of(ch)
+    return len(visible)
+
+
+def locate(text, plain_index):
+    """Index in text (with colour codes) of the plain_index-th visible char."""
+    seen = 0
+    position = 0
+    while position < len(text):
+        match = ANSI.match(text, position)
+        if match:
+            position = match.end()
+            continue
+        if seen == plain_index:
+            return position
+        seen += 1
+        position += 1
+    return position
+
+
+def fit(line, width):
+    text = line.expandtabs(8)
+    visible = plain(text)
+    if width_of(visible) <= width or "\r" in text:
+        return [text]
+    indent = len(visible) - len(visible.lstrip(" "))
+
+    for pattern in (USAGE, LIST_ITEM, TWO_COLUMN):
+        match = pattern.match(visible)
+        if not match:
+            continue
+        # Prose with two spaces after a full stop isn't a table: a name in
+        # the first column is a few words at most.
+        name = match.group(2) if pattern is TWO_COLUMN else ""
+        if pattern is TWO_COLUMN and (len(name.split()) > 4 or name[-1] in ".!?,;"):
+            continue
+        hang = width_of(visible[: match.end()])
+        split_at = locate(text, match.end())
+        # Past the middle the column gets too narrow to read.
+        if hang <= width * 0.45:
+            return wrap(text[:split_at], text[split_at:], hang, width)
+        if pattern is TWO_COLUMN:
+            # The name is too wide to leave room beside it: keep it on its
+            # own row and put the description below, indented.
+            name = text[:split_at].rstrip()
+            return [name] + wrap(" " * (indent + 4), text[split_at:], indent + 4, width)
+        break
+
+    # Plain text: wrapped rows keep the line's own indent.
+    hang = min(indent, width // 3)
+    split_at = locate(text, indent)
+    return wrap(text[:split_at], text[split_at:], hang, width)
+
+
+def main(argv):
+    save = None
+    if len(argv) >= 2 and argv[0] == "--save":
+        save, argv = argv[1], argv[2:]
+    width = max(20, screen_width())
+    sources = [open(path, encoding="utf-8", errors="replace") for path in argv]
+    if not sources:
+        if sys.stdin is None:
+            return
+        sources = [sys.stdin]
+    copy = open(save, "w", encoding="utf-8") if save else None
+    out = sys.stdout
+    try:
+        out.reconfigure(newline="\n")
+    except (AttributeError, ValueError):
+        pass
+    try:
+        for source in sources:
+            for raw in source:
+                if copy:
+                    copy.write(raw)
+                for piece in fit(raw.rstrip("\n"), width):
+                    out.write(piece + "\n")
+                out.flush()
+    except (BrokenPipeError, KeyboardInterrupt):
+        pass
+    finally:
+        if copy:
+            copy.close()
+
+
+if __name__ == "__main__":
+    if len(sys.argv) > 1 and sys.argv[1] in ("-h", "--help"):
+        print(__doc__.strip())
+        sys.exit(0)
+    main(sys.argv[1:])

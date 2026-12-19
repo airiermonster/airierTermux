@@ -50,6 +50,7 @@ source $HOME/.aliases
 source $HOME/.scripts/zsh/theme.zsh
 source $HOME/.scripts/editor/editor.zsh
 source $HOME/.scripts/ssh/ssh.zsh
+source $HOME/.scripts/zsh/fit.zsh
 
 # Skip the startup fetch when chzsh reopens the shell to switch themes.
 if [[ -n $AIRIER_SKIP_AUTOSTART ]]; then
