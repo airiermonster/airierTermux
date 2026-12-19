@@ -4,10 +4,10 @@
 #
 #   myip            every network the phone is on
 #   myip wifi       Wi-Fi only (also: mobile, hotspot, vpn)
-#   myip public     your public IP, as websites see it (asks api.ipify.org)
+#   myip public     your public IP (asks api.ipify.org)
 #
-# Works without root on current Android: it reads addresses with ifconfig,
-# which Android still allows, and falls back to ip and Termux:API.
+# Works without root: it reads addresses with ifconfig, then
+# falls back to ip and Termux:API.
 
 # Print "interface address" for every IPv4 address except loopback.
 addresses() {
@@ -85,6 +85,6 @@ case "$1" in
   hotspot)            show hotspot ;;
   vpn)                show vpn ;;
   public)             public ;;
-  -h|--help|help)     sed -n '3,9p' "$0" | sed 's/^# \{0,1\}//' ;;
+  -h|--help|help)     sed -n '3,/^[^#]/s/^# \{0,1\}//p' "$0" | { fitcols 2> /dev/null || cat; } ;;
   *)                  echo "Unknown option '$1'. Use: myip, myip wifi, mobile, hotspot, vpn or public"; exit 1 ;;
 esac

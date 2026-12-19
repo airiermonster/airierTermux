@@ -24,7 +24,7 @@ function airier {
 function tips {
   local file="$HOME/.scripts/system/tips.txt" pick
   if ! command -v fzf > /dev/null; then
-    grep -v '^#' "$file" | awk -F'\t' '{ printf "%-24s %s\n", $1, $2 }'
+    grep -v '^#' "$file" | awk -F'\t' '{ printf "%-22s  %s\n", $1, $2 }' | { fitcols 2> /dev/null || cat; }
     return
   fi
   pick=$(grep -v '^#' "$file" | fzf \

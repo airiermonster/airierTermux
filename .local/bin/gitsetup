@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 #
-# gitsetup - get Git and GitHub ready in one go.
+# gitsetup - get Git and GitHub ready in one go:
 #
-#   1. signs you in to GitHub (in your browser)
-#   2. sets your name and email for commits (offers GitHub's private email)
-#   3. sets good defaults: branch "main", your editor, push with GitHub sign-in
-#   4. makes an SSH key if you don't have one and adds it to GitHub
-#   5. checks that it all works
+#   1. sign in to GitHub (in your browser)
+#   2. set your name and email (offers a private email)
+#   3. set good defaults: branch main, your editor, push
+#   4. make an SSH key and add it to GitHub
+#   5. check that it all works
 #
-# Safe to run again: it shows what's set and only changes what you say.
+# Safe to run again: it only changes what you say yes to.
 
 GREEN="\e[92m"
 YELLOW="\e[93m"
@@ -150,7 +150,7 @@ check() {
 
 main() {
   case "$1" in
-    -h|--help|help) sed -n '3,12p' "$0" | sed 's/^# \{0,1\}//'; return 0 ;;
+    -h|--help|help) sed -n '3,/^[^#]/s/^# \{0,1\}//p' "$0" | { fitcols 2> /dev/null || cat; }; return 0 ;;
   esac
   echo -e "${BOLD}Git and GitHub setup${RESET}"
   need git git

@@ -1,21 +1,21 @@
 #!/usr/bin/env bash
 #
-# airier-ssh - SSH made easy on a phone. You normally use it through these
-# commands (defined in ~/.scripts/ssh/ssh.zsh):
+# airier-ssh - SSH made easy on a phone. Use it through
+# these commands:
 #
-#   hosts [name]        pick a saved server and connect (or connect to <name>)
-#   hostadd             save a server by answering a few questions
-#   hostrm <name>       forget a saved server
-#   hostedit            edit your saved servers by hand
-#   sshmux <server>     connect and open a tmux session on the server
-#   sshkey              make your SSH key, or show it if you have one
+#   hosts [name]          pick a saved server and connect
+#   hostadd               save a server (asks a few questions)
+#   hostrm <name>         forget a saved server
+#   hostedit              edit saved servers by hand
+#   sshmux <server>       connect and open tmux on the server
+#   sshkey                make your SSH key, or show it
 #   sshkey copy <server>  let your key log in to a server
-#   sshkey github       add your key to your GitHub account
-#   chkeys [ssh|edit]   switch the keyboard bar between servers and editing
-#   phonessh on|off     let your PC log in to this phone over SSH
+#   sshkey github         add your key to GitHub
+#   chkeys [ssh|edit]     keyboard bar: server or standard keys
+#   phonessh on|off       let your PC log in to this phone
 #
-# ssh and mosh also run through `airier-ssh run`, which holds a wake lock so
-# Android doesn't stop Termux while you're connected.
+# ssh and mosh hold a wake lock while you're connected, so
+# Android doesn't stop Termux.
 
 SSH_DIR="${HOME}/.ssh"
 CONF_DIR="${SSH_DIR}/config.d"
@@ -509,7 +509,7 @@ main() {
     key)      shift; key "$@" ;;
     keys)     shift; keys "$@" ;;
     phone)    shift; phone "$@" ;;
-    ""|help|-h|--help) sed -n '3,19p' "$0" | sed 's/^# \{0,1\}//' ;;
+    ""|help|-h|--help) sed -n '3,/^[^#]/s/^# \{0,1\}//p' "$0" | { fitcols 2> /dev/null || cat; } ;;
     *) fail "Unknown command '$1'. See: airier-ssh help" ;;
   esac
 }

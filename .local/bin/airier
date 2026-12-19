@@ -1,19 +1,20 @@
 #!/usr/bin/env bash
 #
-# airier - keep your airierTermux setup up to date.
+# airier - keep airierTermux up to date.
 #
-#   airier update    pull the latest from your repo and re-apply it
-#   airier restore   undo an update: put back the files from a backup
-#   airier sync      save changes you made on this phone to your GitHub repo
-#   airier check     look for a new version (on/off: daily reminder at startup)
-#   airier doctor    check that everything works (--fix: repair what it can)
-#   airier backup    save all of Termux to phone storage (restore: put it back)
-#   airier uninstall put Termux back to how it was before airierTermux
-#   airier version   show the installed version
-#   airier help      show this help
+#   airier update      get the latest version and apply it
+#   airier restore     undo the last update
+#   airier sync        send changes made here to your GitHub
+#   airier check       look for a new version now
+#   airier check off   no daily check at startup (on: back on)
+#   airier doctor      check that everything works
+#   airier doctor --fix  repair what it can
+#   airier backup      save all of Termux to phone storage
+#   airier uninstall   put Termux back to how it was before
+#   airier version     show the installed version
 #
-# An update keeps your choices: color scheme, font, prompt theme, editor and
-# login password. Every file it replaces is saved first in ~/.airier-backups/.
+# Updates keep your colors, font, prompt, editor and password.
+# Files they replace are saved first in ~/.airier-backups.
 
 GREEN="\e[92m"
 YELLOW="\e[93m"
@@ -41,6 +42,12 @@ KEEP=(
 
 step() { echo -e "${BOLD}›${RESET} $*"; }
 fail() { echo -e "${RED}✗${RESET} $*"; exit 1; }
+
+# Have the tldr pages been downloaded?
+tldrReady() {
+  local CACHE="${XDG_CACHE_HOME:-${HOME}/.cache}/tealdeer"
+  [[ -d ${CACHE} && -n $(ls -A "${CACHE}" 2> /dev/null) ]]
+}
 
 findRepo() {
   local DIR
@@ -133,6 +140,10 @@ update() {
   if (( ${#MISSING[@]} )); then
     step "Installing new packages: ${MISSING[*]}"
     pkg i -y "${MISSING[@]}"
+  fi
+  if command -v tldr &> /dev/null && ! tldrReady; then
+    step "Downloading the tldr pages"
+    timeout 120 tldr --update --quiet < /dev/null
   fi
 
   git -C "${REPO}" rev-parse HEAD > "${APPLIED_FILE}"
@@ -483,6 +494,9 @@ doctor() {
   fi
   [[ -s ${HOME}/.termux/font.ttf ]] && ok "Font" || warn "No font set, so icons may show as boxes" "Fix: chfont"
   [[ -s ${HOME}/.termux/colors.properties ]] && ok "Color scheme" || warn "No color scheme set" "Fix: chcolor"
+  if command -v tldr &> /dev/null; then
+    tldrReady && ok "tldr pages" || warn "tldr pages not downloaded yet" "Fix: tldr --update" "tldr --update"
+  fi
 
   section "Add-on apps"
   if ! command -v termux-battery-status &> /dev/null; then
@@ -563,11 +577,11 @@ main() {
     backup)  shift; bash "$(dirname "${BASH_SOURCE[0]}")/airier-backup" "$@" ;;
     version) version ;;
     ""|help|-h|--help)
-      sed -n '3,16p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '3,/^[^#]/s/^# \{0,1\}//p' "$0" | { fitcols 2> /dev/null || cat; }
       ;;
     *)
       echo -e "${YELLOW}Unknown command '$1'.${RESET}"
-      sed -n '3,16p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '3,/^[^#]/s/^# \{0,1\}//p' "$0" | { fitcols 2> /dev/null || cat; }
       return 1
       ;;
   esac

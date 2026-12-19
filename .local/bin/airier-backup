@@ -1,21 +1,19 @@
 #!/usr/bin/env bash
 #
-# airier backup - save all of Termux to your phone's storage, and bring it
-# back on this phone or a new one.
+# airier backup - save all of Termux to phone storage, and
+# bring it back on this phone or a new one.
 #
-#   airier backup                 save everything (asks for a password)
-#   airier backup --no-password   save without a password (not recommended)
+#   airier backup                 save everything (asks a password)
+#   airier backup --no-password   save without a password
 #   airier backup list            show your backups
-#   airier backup restore [file]  put a backup back (picks from a list)
+#   airier backup restore [file]  put a backup back
 #
-# A backup has your whole Termux home folder: settings, SSH keys and saved
-# servers, scripts, notes and projects, plus the list of packages you
-# installed. Restoring puts the files back and installs those packages again.
-# Left out: ~/storage (that's your phone's own files), caches, and the
-# backups airier update makes.
+# A backup holds your Termux home folder (settings, SSH keys,
+# servers, scripts, projects) and your package list. Left out:
+# ~/storage (your phone's own files), caches, update backups.
 #
-# Backups go to Internal storage > airierTermux-backups, so they survive
-# uninstalling Termux and you can copy them to a new phone or a computer.
+# Backups go to Internal storage > airierTermux-backups, so they
+# survive uninstalling Termux and can move to a new phone.
 
 GREEN="\e[92m"
 YELLOW="\e[93m"
@@ -229,8 +227,8 @@ main() {
     ""|--no-password) create "$@" ;;
     list|ls)          list ;;
     restore)          shift; restore "$@" ;;
-    help|-h|--help)   sed -n '3,18p' "$0" | sed 's/^# \{0,1\}//' ;;
-    *) echo -e "${YELLOW}Unknown option '$1'.${RESET}"; sed -n '3,18p' "$0" | sed 's/^# \{0,1\}//'; return 1 ;;
+    help|-h|--help)   sed -n '3,/^[^#]/s/^# \{0,1\}//p' "$0" | { fitcols 2> /dev/null || cat; } ;;
+    *) echo -e "${YELLOW}Unknown option '$1'.${RESET}"; sed -n '3,/^[^#]/s/^# \{0,1\}//p' "$0" | { fitcols 2> /dev/null || cat; }; return 1 ;;
   esac
 }
 

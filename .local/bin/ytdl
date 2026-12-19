@@ -2,16 +2,16 @@
 #
 # ytdl - download videos and audio with yt-dlp.
 #
-#   ytdl <link>          best quality video (mp4)
+#   ytdl <link>          best video (mp4)
 #   ytdl mp4 <link>      video as mp4
 #   ytdl webm <link>     video as webm
 #   ytdl audio <link>    best audio, as it comes
 #   ytdl mp3 <link>      audio as mp3
-#   ytdl format <link>   list every format, then pick one
-#   ytdl update          update yt-dlp (do this when downloads start failing)
+#   ytdl format <link>   list the formats, then pick one
+#   ytdl update          update yt-dlp (when downloads fail)
 #
-# Files go to your phone's Downloads folder when Termux can see it (run
-# `storage` once), otherwise to ~/Downloads.
+# Files go to your phone's Downloads folder (run `storage`
+# once), otherwise to ~/Downloads.
 
 YELLOW="\e[93m"
 GREEN="\e[92m"
@@ -61,7 +61,7 @@ download() {  # download <needs-ffmpeg yes|no> <yt-dlp options...> -- <link>
   return "${STATUS}"
 }
 
-help() { sed -n '3,15p' "$0" | sed 's/^# \{0,1\}//'; }
+help() { sed -n '3,/^[^#]/s/^# \{0,1\}//p' "$0" | { fitcols 2> /dev/null || cat; }; }
 
 LINK="$2"
 needLink() { [[ -n ${LINK} ]] || { echo "Give a link: ytdl $1 <link>"; exit 1; }; }

@@ -7,6 +7,8 @@ chzsh	Pick a prompt theme with preview
 edit notes.txt	Open a file in your default editor
 cheditor	Pick your default text editor
 tips	This list
+tldr tar	Short examples for any command
+h gh repo	Fit any output to the screen
 airier update	Get the latest airierTermux
 airier restore	Undo an update from a backup
 airier sync	Save your changes to your GitHub repo
