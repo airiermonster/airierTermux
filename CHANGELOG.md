@@ -3,6 +3,19 @@
 All changes airierTermux makes to the original
 [myTermux](https://github.com/mayTermux/myTermux) by xShin.
 
+## 1.2.1 (19 December 2026)
+
+### Fixed
+
+- The one-line install didn't install `bc`, which the installer needs to
+  add up download sizes. The installer now installs `bc`, `curl` and `git`
+  itself if they're missing, whichever way you start it.
+
+### Changed
+
+- The README is rewritten: a step-by-step install guide for Termux
+  beginners, a comparison with myTermux, and troubleshooting.
+
 ## 1.2.0 (19 December 2026)
 
 ### Added

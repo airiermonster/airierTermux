@@ -1,138 +1,113 @@
 <h1 align="center">airierTermux</h1>
 
-<p align="center">My personal Termux setup by Maximillian, built on <a href="https://github.com/mayTermux/myTermux">myTermux</a> by xShin</p>
-
 <p align="center">
-  <a href="./LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue.svg"></a>
+  A ready-made Termux setup for your Android phone: a good-looking shell, live themes,<br>
+  a notepad-style text editor and handy shortcuts, installed with one line.
 </p>
 
-## What's Included
+<p align="center">
+  <a href="https://github.com/airiermonster/airierTermux/releases/latest"><img src="https://img.shields.io/github/v/release/airiermonster/airierTermux?label=version"></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue.svg"></a>
+  <img src="https://img.shields.io/badge/Android-7%2B-green.svg">
+</p>
 
-The installer sets up zsh with oh-my-zsh (with history search, suggestions as you type and syntax highlighting), Neovim (NvChad, optional), tmux, the `lf` file manager, Nerd Fonts and 38 color schemes, plus these packages:
+<p align="center">
+  <img src="https://user-images.githubusercontent.com/64394320/170211137-554dfd78-8424-4699-876c-7483b45de068.png" width="420" alt="airierTermux fetch screen">
+</p>
 
-| Purpose | Packages |
+airierTermux is by Maximillian, built on [myTermux](https://github.com/mayTermux/myTermux) by xShin. It keeps what made myTermux nice to look at, fixes what was broken, and makes it easy to install and use for people who are new to Termux. See [what changed from myTermux](#whats-new-compared-to-mytermux).
+
+## Contents
+
+- [Install it (step by step)](#install-it-step-by-step)
+- [What's new compared to myTermux](#whats-new-compared-to-mytermux)
+- [Using airierTermux](#using-airiertermux)
+  - [Themes, colors and fonts](#themes-colors-and-fonts)
+  - [Text editors](#text-editors)
+  - [The keyboard bar](#the-keyboard-bar)
+  - [Handy commands](#handy-commands)
+  - [Home screen shortcuts](#home-screen-shortcuts)
+  - [tmux: several terminals on one screen](#tmux-several-terminals-on-one-screen)
+- [Updating, backups and uninstalling](#updating-backups-and-uninstalling)
+- [What gets installed](#what-gets-installed)
+- [Troubleshooting](#troubleshooting)
+- [Screenshots](#screenshots)
+- [Changes, license and credits](#changes-license-and-credits)
+
+## Install it (step by step)
+
+New to Termux? Follow these steps in order. You only do this once.
+
+### What you need
+
+- An Android phone or tablet with **Android 7 or newer**.
+- A **Wi-Fi connection**. The install downloads a lot of packages, and it can take a while on a slow connection.
+- Some free storage space.
+
+### Step 1: Install the Termux app
+
+Install Termux from **F-Droid**, not from the Google Play Store. Termux's own developers call the Play Store version an experimental branch.
+
+1. On your phone, open [Termux on F-Droid](https://f-droid.org/en/packages/com.termux/).
+2. Scroll down to the newest version and tap **Download APK**. You don't need the F-Droid app itself.
+3. Open the downloaded file. If Android asks, allow your browser to install apps, then tap **Install**.
+
+<details>
+<summary><strong>Optional add-on apps (recommended)</strong></summary>
+
+These add extra features. Install them from **the same place you got Termux** (F-Droid). Android refuses to install Termux apps that come from different places, with errors like "App not installed".
+
+| App | What it adds |
 | --- | --- |
-| Shell & terminal | `zsh` `tmux` `fzf` `bat` `eza` `lf` `inotify-tools` |
-| Editors | `fresh-editor` (default) `micro` `tilde` `neovim` |
-| Development | `git` `gh` (GitHub CLI) `python` `nodejs-lts` (with npm) `openssh` |
-| Downloads & archives | `curl` `wget` `unzip` |
-| System info | `fastfetch` `neofetch` `termux-api` |
-| Screenshots | `awesomeshot` `imagemagick` |
+| [Termux:API](https://f-droid.org/en/packages/com.termux.api/) | Battery level in the fetch screen, and a notification when a long command finishes |
+| [Termux:Widget](https://f-droid.org/en/packages/com.termux.widget/) | [Home screen shortcuts](#home-screen-shortcuts) for themes, notes, files and updates |
 
-## Switching Themes
+airierTermux works without them; those features are just skipped.
 
-Every change applies straight away. You never need to restart Termux.
+</details>
 
-| Command | What it does |
-| --- | --- |
-| `chtheme` | One menu for colors, fonts and prompt. Keeps coming back until you press Esc |
-| `chcolor` | Pick a color scheme. The whole terminal recolors as you move through the list |
-| `chfont` | Pick a font. The font changes as you move through the list |
-| `chzsh` | Pick a prompt theme, with a preview. Applies to the shell you're in |
+### Step 2: Open Termux and update it
 
-In the pickers, use the arrow keys or type to filter. Enter keeps the highlighted choice and Esc puts back the one you started with.
-
-You can also skip the list: `chcolor dracula`, `chzsh simple`, `chcolor random`, `chfont random`.
-
-There are 38 color schemes, including Catppuccin (Mocha, Macchiato, Frappé, Latte), Tokyo Night (Night, Storm, Moon, Day), Rosé Pine (main, Moon, Dawn), Kanagawa (Wave, Dragon, Lotus) and Nord.
-
-`chfont` also lists eight extra Nerd Fonts marked "download": Hack, Cascadia Code, Source Code Pro, Ubuntu Mono, Victor Mono, Mononoki, 0xProto and Inconsolata. Pick one and it downloads (2–3 MB) and applies.
-
-## Text Editors
-
-Fresh opens by default. It works like a notepad: tap to place the cursor, drag to select, menus, a file tree, and the usual Ctrl+S, Ctrl+C, Ctrl+V and Ctrl+Z. micro and Tilde are installed too, and Neovim (with NvChad) is still there for anyone who prefers it.
+Open Termux. Wait for the first setup to finish and the `$` prompt to appear. Then type this and press Enter:
 
 ```bash
-edit notes.txt
+pkg update && pkg upgrade -y
 ```
 
-`edit` opens your default editor. So do git commit messages and every config shortcut (`zshconf`, `aliasconf`, `termconf` and the rest).
+If it stops and asks about a configuration file (`*** ... (Y/I/N/O/D/Z) [default=N] ?`), just press Enter.
 
-Run `cheditor` to pick a different default from a list. It also offers ne, dte, Helix, Vim, Emacs and nano, and installs the one you pick if it isn't installed yet. `cheditor micro` switches directly.
+> **How to paste into Termux:** copy the command, then long-press anywhere on the Termux screen and tap **Paste**.
 
-## Updating
+### Step 3: Install airierTermux
 
-```bash
-airier update
-```
-
-This pulls the latest version from this repo, re-applies the dotfiles, installs any new packages and reloads your shell. Your color scheme, font, prompt theme and login password are kept. Every file it replaces is saved first in `~/.airier-backups/`.
-
-Changed your mind? `airier restore` lists your backups (newest first) and puts back the one you pick. It saves your current files first, so a restore can be undone the same way.
-
-Run `airier version` to see what you have installed.
-
-When a new version is out, the first session of the day shows one line saying so. `airier check` looks right away; `airier check off` turns the reminder off.
-
-### Saving your own changes
-
-Changed an alias or a config file on your phone? `airier sync` copies your changes back into the repo, shows what changed, and after you say yes commits and pushes them to GitHub. It only copies files the repo already has, so your login password never leaves the phone. The first time, sign in to GitHub with `gh auth login` and then `gh auth setup-git`.
-
-### Uninstalling
-
-`airier uninstall` saves everything airierTermux added to `~/.airier-backups/`, removes it, puts back the files you had before installing, and switches the shell back to bash. Installed packages stay. It prints the one command that puts airierTermux back if you change your mind.
-
-## Handy Commands
-
-Type `tips` to search all of them. Enter puts the command on your prompt, so you can add to it or press Enter again to run it.
-
-| Command | What it does |
-| --- | --- |
-| `storage` | Let Termux see your phone's files (the installer offers this too). Then `sd`, `dl`, `dcim`, `ss`, `ms` and `ds` jump to main storage, Downloads, Camera, Screenshots, Movies and Documents |
-| Long commands | When a command takes over 30 seconds, you get an Android notification as it finishes, so you can use other apps meanwhile (needs the Termux:API app) |
-| `zshspeed` | How long a new shell takes to start |
-| `lockon` / `lockoff` | Turn on a password screen for new Termux sessions (only a salted hash is stored), or turn it off |
-| `gitcom fix the login screen` | `git commit -m` without needing quotes |
-| `convi in.mp4 out.mp4` | Convert a video to H.264 |
-| Keyboard bar | The top row of extra keys is one-tap editing: SAVE, UNDO, COPY, PASTE, FIND, ALL, PGUP and PGDN. Swipe up on SAVE for redo, and on PASTE for the Android clipboard |
-| `ff` / `rxfetch` | Show system info. The fetch screen appears on its own only in your first session, not in every tab or tmux pane |
-
-## Video Installation
-
-> Click the thumbnail to watch the install video. It's from the original myTermux project; the steps are the same.
-
-[![myTermux Thumbnail](https://user-images.githubusercontent.com/64394320/170211137-554dfd78-8424-4699-876c-7483b45de068.png)](https://www.youtube.com/watch?v=sYkNxK_44Zg "myTermux - Installation")
-
-## Installation Dependencies
-
-> **Attention!**
->
-> - [Termux must be **F-Droid** Version](https://f-droid.org/en/packages/com.termux/) because Termux from Playstore no longer maintained because there are some problems with the Playstore publishing
-> - [Termux:API must be installed](https://f-droid.org/en/packages/com.termux.api/) airierTermux uses Termux:API commands from Termux:API like fetch `termux-battery-status`
-
-  <details open>
-  <summary><strong>Update Repository & Upgrade Package</strong></summary>
-
-```bash
-pkg update && pkg upgrade
-```
-
-  </details>
-
-  <details>
-  <summary><strong>git & bc</strong></summary>
-
-- Package `git` for cloning or downloading repository
-- Package `bc` for calculate repository size which will be cloning or downloading
-
-```bash
-pkg i -y git bc
-```
-
-  </details>
-
-## Installation airierTermux
-
-Open a fresh Termux and paste this one line:
+Paste this one line and press Enter:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/airiermonster/airierTermux/main/get.sh | bash
 ```
 
-It installs git if needed, downloads airierTermux to `~/airierTermux` and starts the installer. Running it again later updates the folder and reinstalls.
+It downloads airierTermux into a folder called `airierTermux` and starts the installer.
 
-  <details>
-  <summary><strong>Or install by hand</strong></summary>
+### Step 4: Answer three questions
+
+The installer asks everything at the start. Press Enter to accept the answer in capitals (`[Y/n]` means yes):
+
+1. **Install airierTermux?** Yes. Your current settings are backed up first.
+2. **Set up Neovim with NvChad?** Say yes only if you use Neovim. Most people can say **n**; the notepad-style editor Fresh is set up either way.
+3. **Let Termux see your phone's files?** Yes, if you want to open your Downloads and photos from Termux. Android then asks for permission: tap **Allow**.
+
+Then it runs on its own. You can put the phone down. On a phone held upright it shows simple lists, so you never need to zoom out.
+
+### Step 5: You're done
+
+When it finishes, your new shell opens straight away, with no restart needed. Try:
+
+- `tips` searches every command. Start here.
+- `chtheme` changes colors, fonts and the prompt.
+- `edit notes.txt` opens a file in the notepad-style editor.
+
+<details>
+<summary><strong>Prefer to install by hand?</strong></summary>
 
 ```bash
 pkg install -y git
@@ -141,112 +116,288 @@ cd airierTermux
 ./install.sh
 ```
 
-  </details>
+The installer installs anything else it needs (`bc`, `curl`) by itself.
 
-> It works on a phone held upright: on a narrow screen it shows plain lists instead of wide tables, so there's no need to zoom out.
->
-> It asks two questions at the start: whether to set up Neovim with NvChad (say no if you don't use Neovim; Fresh is the default editor either way), and whether Termux may see your phone's files. After that it runs on its own.
->
-> When it's done it opens your new zsh right away. There's no need to restart Termux.
+</details>
 
-## :camera_flash: Screenshots
+## What's new compared to myTermux
 
-> These screenshots are from the original myTermux project. To replace them with your own, see [docs/screenshots](docs/screenshots/README.md).
+### Easier to use
 
-> This screenshot take by [**Awesomeshot**](https://github.com/mayTermux/awesomeshot) and system fetch by [**rxfetch-termux**](https://github.com/mayTermux/rxfetch-termux)
+| | myTermux | airierTermux |
+| --- | --- | --- |
+| Installing | Install git and bc, clone, run `export COLUMNS LINES`, zoom out until the installer agreed to run, answer Y/n before every step, restart Termux at the end | One line. Three questions at the start, then it runs on its own and opens the new shell when done |
+| Phone held upright | "Please Zoom Out" | Works: narrow screens get simple lists |
+| Changing colors and fonts | Numbered menus with no preview | Live pickers: the whole terminal changes as you scroll the list. Enter keeps it, Esc puts the old one back |
+| Changing the prompt | Started a new shell on top of the old one each time | Changes the shell you're in, with a preview |
+| Text editor | Neovim and nano | **Fresh** by default: works like a notepad, with touch, menus and Ctrl+S/C/V/Z. `cheditor` picks from ten editors |
+| Keyboard bar | Arrow and modifier keys | Adds one-tap SAVE, UNDO, COPY, PASTE, FIND, ALL, PGUP and PGDN |
+| Getting updates | Delete and reinstall | `airier update` keeps your colors, font, prompt, editor and password, and backs up first |
+| Finding commands | Read the aliases file | `tips` searches them all |
 
-- System Fetch
+### Fixed
 
-  > rxfetch
+- **Login screen:** myTermux had a fixed username and password (`xshin`/`xshin`), and Ctrl+C on it closed the Termux app. Now `lockon` sets your own password, stored only as a salted hash, and Ctrl+C does nothing.
+- **Fetch on every tab:** the system info screen appeared in every new tab and tmux pane. Now it shows only in your first session.
+- **Installer hangs:** without the Termux:API app, notification and battery calls could hang the install and the fetch. They now give up after 5 seconds.
+- **Wrong download totals:** sizes with thousands separators didn't add up. Fixed, and package info is read in one go instead of six calls per package.
+- **Slow installer:** about 39 seconds of fixed pauses removed, and all packages install in one run.
+- **NvChad:** the install no longer opens Neovim halfway through. The `nvimplug`, `nvimtheme` and other shortcuts open files the current NvChad really has.
+- **Aliases that lost their arguments:** `gitcom` and `convi` dropped part of what you typed. They work now, and stray `$1`/`$@` in other aliases are gone.
+- **Theme log errors:** a mismatch between the saved theme and `.zshrc` caused errors when switching. Fixed.
+- **zsh plugins fighting:** zsh-autocomplete can't work alongside Oh My Zsh and fought the history search for the arrow keys and Ctrl+R. It's removed, and syntax highlighting now loads last, as it must. New shells also do less work at startup; `zshspeed` shows how long yours takes.
 
-  ![rxfetch](https://user-images.githubusercontent.com/64394320/170211137-554dfd78-8424-4699-876c-7483b45de068.png)
+### Added
 
-  > neofetch
+- 38 color schemes, including Catppuccin, Tokyo Night, Rosé Pine, Kanagawa and Nord.
+- Eight more Nerd Fonts, downloaded only when you pick one.
+- Python, Node.js, GitHub CLI and fastfetch.
+- `airier update`, `restore`, `sync`, `check` and `uninstall`.
+- Home screen shortcuts, a `tips` cheat sheet, easy tmux keys, phone storage shortcuts, and a notification when a long command finishes.
+- Automatic checks and tests for the scripts on GitHub.
 
-  ![neofetch_out](https://user-images.githubusercontent.com/64394320/170211168-9e44dab1-7047-4f12-985c-3608b93ee033.png)
+### Removed
 
-- Colorschemes
+- The music player (mpd, mpc, ncmpcpp) and clang.
+- zsh-autocomplete, bgnotify (it can't notify on Termux) and tmux-themepack.
 
-  <details>
-  <summary>Show Preview</summary>
+Every change is listed in [CHANGELOG.md](CHANGELOG.md).
 
-  ![colorscheme](https://i.ibb.co/4Vjdk89/out2.png)
+## Using airierTermux
 
-  </details>
+### Themes, colors and fonts
 
-- [NVIM] - Text Editor
+Every change applies straight away. You never need to restart Termux.
 
-  ![nvim_out](https://user-images.githubusercontent.com/64394320/170211252-e11d41cf-7674-40e5-b1f8-11ac3320a83f.png)
+| Command | What it does |
+| --- | --- |
+| `chtheme` | One menu for colors, fonts and prompt. It keeps coming back until you press Esc |
+| `chcolor` | Pick a color scheme. The whole terminal recolors as you move through the list |
+| `chfont` | Pick a font. It changes as you move through the list |
+| `chzsh` | Pick a prompt style, with a preview |
 
-  <details>
-  <summary>Show Theme</summary>
+In the lists, use the arrow keys or type to search. **Enter** keeps the highlighted choice; **Esc** puts back the one you started with.
 
-  ![NvChad Theme](https://i.ibb.co/6DqyPqT/final-text-editor.png)
+To skip the list, add a name: `chcolor dracula`, `chzsh simple`. Or try `chcolor random` and `chfont random`.
 
-  </details>
+- **38 color schemes**, including Catppuccin (Mocha, Macchiato, Frappé, Latte), Tokyo Night (Night, Storm, Moon, Day), Rosé Pine (main, Moon, Dawn), Kanagawa (Wave, Dragon, Lotus), Nord, Dracula, Gruvbox, One Dark and Ayu.
+- **Fonts:** Fira Code, JetBrains Mono and MesloLGS NF come installed. `chfont` also lists eight marked "download": Hack, Cascadia Code, Source Code Pro, Ubuntu Mono, Victor Mono, Mononoki, 0xProto and Inconsolata. Pick one and it downloads (2–3 MB) and applies. Scrolling past them doesn't download anything.
 
-- [COLORTOYS] - Pipes
+### Text editors
 
-  ![pipes](https://user-images.githubusercontent.com/66439853/178114136-25a80169-2413-4a92-ac4b-e0df649da5f2.png)
+**Fresh** opens by default. It works like a notepad: tap to place the cursor, drag to select, open menus, browse a file tree, and use the usual Ctrl+S (save), Ctrl+C, Ctrl+V and Ctrl+Z.
 
-- [COLORTOYS] - Panes, Bar, Bloks
+```bash
+edit notes.txt
+```
 
-  ![panes-bar-bloks](https://user-images.githubusercontent.com/66439853/178114094-1e1a9956-46f9-446b-a527-86b61e9c77e0.png)
+`edit` opens your default editor. So do git commit messages and the config shortcuts (`zshconf`, `aliasconf`, `termconf` and the rest).
 
-- [NYANCAT]
+Want another one? `cheditor` lists ten editors with a short description of each: Fresh, micro, Tilde, ne, dte, Helix, Neovim, Vim, Emacs and nano. It installs the one you pick if needed. `cheditor micro` switches straight away. micro and Tilde come installed, and Neovim (with NvChad, if you chose it) is still there.
 
-  ![nyancat_out](https://user-images.githubusercontent.com/64394320/170211265-40e42967-1aee-40ad-9a39-11e9a45139ee.png)
+### The keyboard bar
 
-## Home Screen Shortcuts
+The extra keys above the keyboard have three rows:
 
-Install the [Termux:Widget](https://f-droid.org/packages/com.termux.widget/) app, then add its widget to your home screen. It lists these one-tap shortcuts:
+| Row | Keys |
+| --- | --- |
+| Top | **SAVE, UNDO, COPY, PASTE, FIND, ALL, PGUP, PGDN**: one-tap editing. Swipe up on SAVE for redo, and on PASTE to paste from the Android clipboard |
+| Middle | ESC, CTRL, ALT, TAB, keyboard/drawer, HOME, ↑, END, F1 (swipe up for DELETE) |
+| Bottom | `{}` `()` `[]` `$` `\` `/` ←, ↓, → |
+
+In the shell, COPY sends Ctrl+C, which stops a running command. Change the keys with `termconf`.
+
+### Handy commands
+
+Type `tips` to search all of them. Enter puts the command on your prompt, so you can add to it or press Enter again to run it.
+
+| Command | What it does |
+| --- | --- |
+| `tips` | Search every airierTermux command |
+| `storage` | Let Termux see your phone's files (if you said no during install) |
+| `sd` `dl` `dcim` `ss` `ms` `ds` | Jump to main storage, Downloads, Camera, Screenshots, Movies, Documents |
+| `open file.pdf` | Open a file in an Android app |
+| `lockon` / `lockoff` | Turn a password screen for new sessions on or off |
+| `ff` | Show system info (the fetch screen) |
+| `disk` / `battery` | Show storage use / battery level |
+| `largefile` | The 20 biggest things in this folder |
+| `la` / `lt` | List files with details / as a tree |
+| `lf` | Browse files |
+| `gitcom fix the typo` | `git commit -m` without needing quotes |
+| `convi in.mp4 out.mp4` | Convert a video to H.264 |
+| `zshspeed` | How long a new shell takes to start |
+| `q` / `c` | Close the session / clear the screen |
+
+When a command takes more than 30 seconds, you get an Android notification as it finishes, so you can use other apps meanwhile (needs Termux:API).
+
+### Home screen shortcuts
+
+Install [Termux:Widget](https://f-droid.org/en/packages/com.termux.widget/) (from the same place as Termux), then long-press your home screen, choose **Widgets** and add the Termux widget. It lists these one-tap shortcuts:
 
 | Shortcut | What it does |
 | --- | --- |
 | Change theme | Opens the colors, fonts and prompt menu |
 | Quick note | Opens today's note (`~/notes/YYYY-MM-DD.md`) in your editor |
-| Files | Browses your phone's storage with `lf` |
+| Files | Browses your phone's storage |
 | System info | Shows the fetch screen |
 | Update airierTermux | Runs `airier update` |
 
 If you turned on `lockon`, shortcuts ask for the password first. Add your own by putting a script in `~/.shortcuts/`.
 
-## tmux
+### tmux: several terminals on one screen
 
-`tmux` splits the screen into panes and tabs. Tap a pane or tab to switch to it, and swipe to scroll back. Its bar uses your color scheme, so it changes with `chcolor`.
+Type `tmux` to split the screen into panes and tabs. Tap a pane or tab to switch to it, and swipe to scroll back. Its bar uses your color scheme, so it changes with `chcolor`.
 
 | Keys | What they do |
 | --- | --- |
-| Ctrl+b then `\|` / `-` | Split side by side / top and bottom |
-| Ctrl+b then `c` | New tab |
-| Ctrl+b then `x` | Close the pane (asks first) |
-| ALT + arrows | Move between panes |
+| Ctrl+b, then `\|` | Split side by side |
+| Ctrl+b, then `-` | Split top and bottom |
+| Ctrl+b, then `c` | New tab |
+| Ctrl+b, then `x` | Close the pane (asks first) |
+| ALT + arrow | Move between panes |
 | ALT + 1–9 | Go to tab 1–9 |
 
-Tap CTRL or ALT on the keyboard bar, then the next key. All the keys are listed at the top of `~/.tmux.conf`.
+On the keyboard bar, tap CTRL or ALT and then the next key. All the keys are listed at the top of `~/.tmux.conf`.
 
-## Changes and License
+## Updating, backups and uninstalling
+
+```bash
+airier update
+```
+
+This downloads the latest airierTermux, applies it, installs any new packages and reloads your shell. Your color scheme, font, prompt, editor and password are kept. Every file it replaces is saved first in `~/.airier-backups/`, which keeps the newest 10 backups.
+
+When a new version is out, your first session of the day shows one line saying so.
+
+| Command | What it does |
+| --- | --- |
+| `airier update` | Get the latest version |
+| `airier restore` | Undo an update: pick a backup to put back. It saves your current files first, so a restore can be undone too |
+| `airier check` | Look for a new version now. `airier check off` turns the daily reminder off |
+| `airier sync` | Save changes you made on your phone to your own GitHub copy (see below) |
+| `airier uninstall` | Put Termux back to how it was before airierTermux |
+| `airier version` | Show the installed version |
+
+<details>
+<summary><strong>Using airierTermux from your own GitHub copy (airier sync)</strong></summary>
+
+If you [fork](https://github.com/airiermonster/airierTermux/fork) this repo and install from your fork (use the "install by hand" steps with your fork's address), `airier sync` copies the changes you made on your phone (aliases, settings, themes) back into it. It shows what changed, and after you say yes it commits and pushes them to GitHub. It only copies files the repo already has, so your login password never leaves the phone.
+
+The first time, sign in to GitHub with `gh auth login`, then run `gh auth setup-git`.
+
+</details>
+
+<details>
+<summary><strong>Uninstalling</strong></summary>
+
+`airier uninstall` first saves everything airierTermux added to `~/.airier-backups/`. Then it removes airierTermux, puts back the files you had before installing, switches the shell back to bash and restores the Termux welcome message. Installed packages stay. At the end it prints the one command that puts airierTermux back if you change your mind.
+
+</details>
+
+## What gets installed
+
+| Purpose | Packages |
+| --- | --- |
+| Shell and terminal | `zsh` with Oh My Zsh, `tmux`, `fzf`, `bat`, `eza`, `lf`, `inotify-tools` |
+| Editors | `fresh-editor` (default), `micro`, `tilde`, `neovim` |
+| Development | `git`, `gh` (GitHub CLI), `python`, `nodejs-lts` (with npm), `openssh` |
+| Downloads and archives | `curl`, `wget`, `unzip` |
+| System info | `fastfetch`, `neofetch`, `termux-api` |
+| Screenshots | `awesomeshot`, `imagemagick` |
+
+zsh plugins: history search with fzf (Ctrl+R), suggestions as you type, and syntax highlighting. Neovim with NvChad is set up only if you say yes during install.
+
+## Troubleshooting
+
+<details>
+<summary><strong>"App not installed" when adding Termux:API or Termux:Widget</strong></summary>
+
+All Termux apps must come from the same place. If Termux came from F-Droid, get the add-ons from F-Droid too. If you mixed them, uninstall all Termux apps and install them again from one place. Uninstalling Termux deletes its files, so back up anything you need first.
+
+</details>
+
+<details>
+<summary><strong>Package downloads fail or are very slow</strong></summary>
+
+Run `termux-change-repo`, pick a mirror close to you, then try again. Run `pkg update && pkg upgrade -y` before installing.
+
+</details>
+
+<details>
+<summary><strong>The install stopped halfway</strong></summary>
+
+Paste the install line again. It updates the `airierTermux` folder and starts over. Your old settings were backed up the first time.
+
+</details>
+
+<details>
+<summary><strong>"Termux can't see your phone's files yet"</strong></summary>
+
+Run `storage` and tap **Allow** when Android asks. If you said "Don't allow" before, open Android Settings → Apps → Termux → Permissions and allow Files (or Storage).
+
+</details>
+
+<details>
+<summary><strong>Icons show as boxes or question marks</strong></summary>
+
+The font doesn't have the icons. Run `chfont` and pick any font; all the ones it lists include them.
+
+</details>
+
+## Screenshots
+
+> These screenshots are from the original myTermux project. To replace them with your own, see [docs/screenshots](docs/screenshots/README.md). Taken with [Awesomeshot](https://github.com/mayTermux/awesomeshot); the fetch is [rxfetch](https://github.com/mayTermux/rxfetch-termux).
+
+- **Fetch** (`rxfetch`, shown at the top) and `neofetch`:
+
+  ![neofetch](https://user-images.githubusercontent.com/64394320/170211168-9e44dab1-7047-4f12-985c-3608b93ee033.png)
+
+- **Color schemes**
+
+  <details>
+  <summary>Show preview</summary>
+
+  ![color schemes](https://i.ibb.co/4Vjdk89/out2.png)
+
+  </details>
+
+- **Neovim with NvChad**
+
+  ![nvim](https://user-images.githubusercontent.com/64394320/170211252-e11d41cf-7674-40e5-b1f8-11ac3320a83f.png)
+
+- **Color toys:** `pipesx`, and `panes`, `colorbars`, `bloks`
+
+  ![pipes](https://user-images.githubusercontent.com/66439853/178114136-25a80169-2413-4a92-ac4b-e0df649da5f2.png)
+
+  ![panes, bars and bloks](https://user-images.githubusercontent.com/66439853/178114094-1e1a9956-46f9-446b-a527-86b61e9c77e0.png)
+
+<details>
+<summary><strong>For developers: tests</strong></summary>
+
+GitHub Actions checks every push: `bash -n` and `zsh -n` on all scripts, ShellCheck, loading the tmux config, and smoke tests for themes, fonts, the login lock, startup, editors, backups, the installer and uninstall. Run the tests yourself with `bash tests/smoke.sh` and `zsh tests/smoke.zsh`.
+
+</details>
+
+## Changes, license and credits
 
 airierTermux is a modified version of [myTermux](https://github.com/mayTermux/myTermux) by xShin, released under the GNU General Public License v3.0 like the original (see [LICENSE](LICENSE)). Maximillian modified it starting in December 2026. Every change is listed in [CHANGELOG.md](CHANGELOG.md) and in the git history.
 
-## Credits
+### Credits
 
-- [xShin / mayTermux](https://github.com/mayTermux/myTermux) Original myTermux project this setup is based on
-- [siduck](https://github.com/siduck) Neovim Setup (NvChad), Colorscheme (onedark-siduck)
-- [owl4ce](https://github.com/owl4ce) First time getting to know dotfiles
-- [adi1090x](https://github.com/adi1090x) Termux Setup
-- [bandithijo](https://github.com/bandithijo) Awesome screenshot like MacOS using imagemagick script
-- [lwotcynna](https://github.com/lwotcynna) Contibutor
-- [nekonako](https://github.com/nekonako) Colorscheme nekonako-djancoeg, nekonako-hue, nekonako-om-mar
-- [Dotfiles Indonesia](https://t.me/dotfiles_id)
-- [Vim Indonesia](https://t.me/VimID)
-- [Bashid.org](https://t.me/bashidorg)
+- [xShin / mayTermux](https://github.com/mayTermux/myTermux): the original myTermux this is built on
+- [siduck](https://github.com/siduck): NvChad and the onedark-siduck color scheme
+- [owl4ce](https://github.com/owl4ce): dotfiles inspiration
+- [adi1090x](https://github.com/adi1090x): Termux setup
+- [bandithijo](https://github.com/bandithijo): the macOS-style screenshot script
+- [lwotcynna](https://github.com/lwotcynna): myTermux contributor
+- [nekonako](https://github.com/nekonako): the nekonako-djancoeg, nekonako-hue and nekonako-om-mar color schemes
+- [Dotfiles Indonesia](https://t.me/dotfiles_id), [Vim Indonesia](https://t.me/VimID) and [Bashid.org](https://t.me/bashidorg)
 
-## Colorscheme
+### Color schemes and fonts
 
-- [catppuccin/termux](https://github.com/catppuccin/termux) Catppuccin (MIT)
-- [folke/tokyonight.nvim](https://github.com/folke/tokyonight.nvim) Tokyo Night (Apache-2.0)
-- [rose-pine/alacritty](https://github.com/rose-pine/alacritty) Rosé Pine (MIT)
-- [rebelot/kanagawa.nvim](https://github.com/rebelot/kanagawa.nvim) Kanagawa (MIT)
-- [nordtheme/alacritty](https://github.com/nordtheme/alacritty) Nord (MIT)
-- [ryanoasis/nerd-fonts](https://github.com/ryanoasis/nerd-fonts) The fonts `chfont` downloads
+- [catppuccin/termux](https://github.com/catppuccin/termux): Catppuccin (MIT)
+- [folke/tokyonight.nvim](https://github.com/folke/tokyonight.nvim): Tokyo Night (Apache-2.0)
+- [rose-pine/alacritty](https://github.com/rose-pine/alacritty): Rosé Pine (MIT)
+- [rebelot/kanagawa.nvim](https://github.com/rebelot/kanagawa.nvim): Kanagawa (MIT)
+- [nordtheme/alacritty](https://github.com/nordtheme/alacritty): Nord (MIT)
+- [ryanoasis/nerd-fonts](https://github.com/ryanoasis/nerd-fonts): the fonts `chfont` downloads
