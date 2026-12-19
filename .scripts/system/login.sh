@@ -1,101 +1,99 @@
 #!/usr/bin/env bash
-#/data/data/com.termux/files/usr/bin/env bash
-
-# Author : xShin
-# GitHub : https://github.com/xshin404
+#
+# Optional password screen for new Termux sessions.
+#
+#   lockon    set (or change) your password and turn the screen on
+#   lockoff   turn it off
+#
+# Only a salted SHA-256 hash of the password is stored, in
+# ~/.config/mytermux/login/passwd (readable by you only).
+#
+# This keeps casual eyes out of your terminal. It is not real security:
+# anyone holding the unlocked phone can open a Termux failsafe session.
+#
+# Based on the login screen from myTermux by xShin.
 
 RED="\e[91m"
 YELLOW="\e[93m"
 GREEN="\e[92m"
 DEFAULT="\e[39m"
 
-user="xshin"
-pass="xshin"
+PASSWD_FILE="${HOME}/.config/mytermux/login/passwd"
 
-handle_ctrl_c() {
-
-        pkill com.termux
-
-        echo -e "\n\nERROR    :$RED Oops, you can't exit!$DEFAULT\n"
-        echo -e "             Message"
-        echo -e "             ━━━━━━━"
-        echo -e "$YELLOW   Press Enter to back Login or"
-        echo -e "   Enter username / password to\n   continue.$DEFAULT"
-
+hashPassword() {
+  printf '%s:%s' "$1" "$2" | sha256sum | cut -d' ' -f1
 }
 
-trap "handle_ctrl_c" 2
+readPassword() {
+  local PROMPT="$1" CHAR
+  PASSWORD=""
+  while IFS= read -p "${PROMPT}" -r -s -n 1 CHAR; do
+    [[ -z ${CHAR} ]] && break
+    if [[ ${CHAR} == $'\177' || ${CHAR} == $'\b' ]]; then
+      if [[ -n ${PASSWORD} ]]; then
+        PASSWORD="${PASSWORD%?}"
+        PROMPT=$'\b \b'
+      else
+        PROMPT=""
+      fi
+      continue
+    fi
+    PROMPT='*'
+    PASSWORD+="${CHAR}"
+  done
+  echo
+}
+
+setPassword() {
+  readPassword "New password: "
+  local FIRST="${PASSWORD}"
+  if [[ -z ${FIRST} ]]; then
+    echo -e "${YELLOW}Empty password, nothing changed.${DEFAULT}"
+    exit 1
+  fi
+  readPassword "Repeat password: "
+  if [[ ${FIRST} != "${PASSWORD}" ]]; then
+    echo -e "${RED}Passwords don't match, nothing changed.${DEFAULT}"
+    exit 1
+  fi
+  local SALT
+  SALT="$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+  mkdir -p "$(dirname "${PASSWD_FILE}")"
+  ( umask 077; echo "${SALT}:$(hashPassword "${SALT}" "${FIRST}")" > "${PASSWD_FILE}" )
+  chmod 600 "${PASSWD_FILE}"
+  echo -e "${GREEN}Login screen is on.${DEFAULT} New Termux sessions will ask for this password."
+}
+
+case "$1" in
+  --set)
+    setPassword
+    exit
+    ;;
+  --off)
+    rm -f "${PASSWD_FILE}"
+    echo "Login screen is off."
+    exit
+    ;;
+esac
+
+# Nothing to check against: the screen is off.
+[[ -f ${PASSWD_FILE} ]] || exit 0
+
+IFS=: read -r SALT HASH < "${PASSWD_FILE}"
+
+# Ctrl-C does nothing here, so the screen can't be skipped with it.
+trap '' INT
 
 clear
 while true; do
-
-    echo -e ""
-    echo -e "Welcome to Termux!\n"
-    # echo -e "━━━━━━━━━━━━━━\n"
-    read -p "Username: " username
-
-    if [[ "$username" == "$user" ]]; then
-
-      # Show password *
-      unset password
-
-      prompt="Password: "
-      while IFS= read -p "$prompt" -r -s -n 1 char
-      do
-          if [[ $char == $'\0' ]]; then
-            break
-          fi
-          prompt='*'
-          password+="$char"
-      done
-
-      if [[ $password == $pass ]]; then
-        echo -e "\n\nStatus: ${GREEN}Success Login. ${DEFAULT}"
-        sleep 2s
-        clear
-        break
-      else
-        echo -e "\n\nStatus: ${RED}Wrong Password. ${DEFAULT}"
-        sleep 2s
-        clear
-      fi
-
-      # Hidden Password
-  #      echo -n "Password: "
-  #      read -s -r password
-
-  #      if [[ "$password" == "$pass" ]]; then
-           
-  #          echo -e ""
-  #          echo -e "\nStatus:$GREEN Success Login.$DEFAULT"
-  #          sleep 2s
-  #          clear
-
-            # if [ ! -d ~/.scripts/pid ]; then
-
-            #     mkdir ~/.scripts/pid
-
-            # fi
-
-            # echo $$ >> ~/.scripts/pid/login
-  #          break
-
-  #      else
-
-  #          echo -e ""
-  #          echo -e "status   :$RED Wrong Password.$DEFAULT"
-  #          sleep 2s
-  #          clear
-
-  #      fi
-
-    else
-
-        echo -e ""
-        echo -e "Status: $YELLOW Wrong Username.$DEFAULT"
-        sleep 2s
-        clear
-
-    fi
-
+  echo -e "\nWelcome to Termux!\n"
+  readPassword "Password: "
+  if [[ $(hashPassword "${SALT}" "${PASSWORD}") == "${HASH}" ]]; then
+    unset PASSWORD
+    clear
+    break
+  fi
+  echo -e "\nStatus: ${RED}Wrong password.${DEFAULT}"
+  sleep 1
+  clear
 done

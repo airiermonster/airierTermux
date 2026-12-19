@@ -1,46 +1,50 @@
 #!/usr/bin/env bash
-#cursor bar or bold pipe
-#echo -e "\e[2 q"
+# Runs at the end of ~/.zshrc for every new shell.
 
 export COLUMNS LINES
 
-#cursor underline    
+# Cursor style: 2 = block, 4 = underline, 6 = bar
 echo -e "\e[4 q"
 
-#cursor pipe
-#echo -e "\e[6 q"
+# Only a new Termux session counts, not a tmux pane or a shell started
+# from inside another one.
+if [[ -z $TMUX && ${SHLVL:-1} -le 1 ]]; then
 
-#c
+  # Password screen, once you turn it on with `lockon`.
+  if [[ -f $HOME/.config/mytermux/login/passwd ]]; then
+    bash "$HOME/.scripts/system/login.sh"
+  fi
 
+  # Show the fetch in the first session only. Later tabs open straight to the
+  # prompt while that first session is still running. Run `rxfetch` or `ff`
+  # any time to see it again.
+  _airier_fetch_pid="$HOME/.cache/airier-fetch.pid"
+  if ! { [[ -f $_airier_fetch_pid ]] && kill -0 "$(< "$_airier_fetch_pid")" 2> /dev/null; }; then
+    mkdir -p "${_airier_fetch_pid%/*}"
+    echo $$ > "$_airier_fetch_pid"
+    rxfetch
+  fi
+  unset _airier_fetch_pid
+
+fi
+
+# Start tmux automatically (uncomment to use):
 #if [ "$TMUX" == "" ]; then
-
 #  tmux
-
 #fi
 
-#if [ ! -f ~/.scripts/pid/login ]; then
-        
-  # bash ~/.scripts/login.sh
-
-#fi
-
-#neo
-#clear
-rxfetch
-
-# SSH for Git & GitHub!
+# Start the SSH agent for Git and GitHub (uncomment to use):
 #SSH_ENV="${HOME}/.ssh/agent-environment"
-
+#
 #function start_agent {
 #  termux-toast -b "#FFFFFF" -c "#000000" -g top "Initialising new SSH Agent" &> /dev/null
 #  ssh-agent | sed 's/^echo/#echo/' > "${SSH_ENV}"
-
 #  termux-toast -b "#FFFFFF" -c "#000000" -g top "Succeeded" &> /dev/null
 #  chmod 600 "${SSH_ENV}"
 #  . "${SSH_ENV}" > /dev/null
 #  ssh-add;
 #}
-
+#
 #if [ -f "${SSH_ENV}" ]; then
 #  . "${SSH_ENV}" > /dev/null
 #  ps -ef | grep ${SSH_AGENT_PID} | grep ssh-agent$ > /dev/null || {

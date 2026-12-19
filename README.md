@@ -34,6 +34,25 @@ In the pickers, use the arrow keys or type to filter. Enter keeps the highlighte
 
 You can also skip the list: `chcolor dracula`, `chzsh simple`, `chcolor random`, `chfont random`.
 
+## Updating
+
+```bash
+airier update
+```
+
+This pulls the latest version from this repo, re-applies the dotfiles, installs any new packages and reloads your shell. Your color scheme, font, prompt theme and login password are kept. Every file it replaces is saved first in `~/.airier-backups/`.
+
+Run `airier version` to see what you have installed.
+
+## Handy Commands
+
+| Command | What it does |
+| --- | --- |
+| `lockon` / `lockoff` | Turn on a password screen for new Termux sessions (only a salted hash is stored), or turn it off |
+| `gitcom fix the login screen` | `git commit -m` without needing quotes |
+| `convi in.mp4 out.mp4` | Convert a video to H.264 |
+| `ff` / `rxfetch` | Show system info. The fetch screen appears on its own only in your first session, not in every tab or tmux pane |
+
 ## Video Installation
 
 > Click the thumbnail to watch the install video. It's from the original myTermux project; the steps are the same.
@@ -114,7 +133,7 @@ export COLUMNS LINES
 
 ![banner_out](https://user-images.githubusercontent.com/64394320/170211059-9d740d4f-b657-4da5-a319-a3e09af0be3b.png)
 
-> Then follow the installation until it's finished
+> Then follow the installation until it's finished. When it's done it opens your new zsh right away. There's no need to restart Termux.
 
   </details>
 

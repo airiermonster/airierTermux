@@ -5,6 +5,15 @@ alias preview="fzf --preview='bat --color=always --style=numbers --theme OneHalf
 alias chcolor="~/.scripts/colorscheme/colors.sh"
 alias chfont="~/.scripts/fonts/fonts.sh"
 
+# After `airier update`, reopen the shell so the changes are live at once.
+function airier {
+  command airier "$@" || return
+  if [[ $1 == update ]]; then
+    export AIRIER_SKIP_AUTOSTART=1
+    exec zsh
+  fi
+}
+
 #Config
 alias fontused="cat ~/.config/mytermux/fonts/used.log"
 alias colorused="cat ~/.config/mytermux/colorscheme/used.log"
@@ -22,7 +31,9 @@ alias pacupd="pkg update"
 alias pacupgupd="pkg update && pkg upgrade"
 
 #Convert Video
-alias convi="ffmpeg -i $1 -c:v libx264 -crf 25 $2"
+# Convert a video to H.264: convi input.mp4 output.mp4
+unalias convi gitcom 2> /dev/null  # these used to be aliases; drop old ones on refresh
+function convi { ffmpeg -i "$1" -c:v libx264 -crf 25 "$2"; }
 
 #Ping    
 alias pg="ping google.com"
@@ -74,7 +85,7 @@ alias largefile="du -h -x -s -- * | sort -r -h | head -20"
 #System Information
 #alias neo="bash ~/.config/neofetch/debug-logo.sh --randomsmall"
 alias neo="neofetch"
-alias neodebug="bash ~/.config/neofetch/debug-logo.sh $1"
+alias neodebug="bash ~/.config/neofetch/debug-logo.sh"
 alias disk="bash ~/.scripts/system/fetch.sh storage"
 alias battery="bash ~/.scripts/system/fetch.sh battery"
 alias ls="eza --icons"
@@ -82,11 +93,11 @@ alias la="eza --icons -lgha --group-directories-first"
 alias lt="eza --icons --tree"
 alias lta="eza --icons --tree -lgha"
 alias bat="bat --theme OneHalfDark"
-alias cat="bat --theme OneHalfDark -p $@"
+alias cat="bat --theme OneHalfDark -p"
 
 #proot-distro
 alias prot="cd $PREFIX/var/lib/proot-distro"
-alias protlogin="proot-distro login $1"
+alias protlogin="proot-distro login"
 
 #Magick
 alias listfont="magick convert -list font | grep -iE 'font:.*'"
@@ -110,7 +121,7 @@ alias zshconf="nvim ~/.zshrc"
 alias neoconf="nvim ~/.config/neofetch/config.conf"
 alias rxconf="nvim ~/.local/bin/rxfetch"
 alias neoscript="nvim ~/.config/neofetch/script.sh"
-alias fetch="bash ~/.scripts/system/fetch.sh $@"
+alias fetch="bash ~/.scripts/system/fetch.sh"
 alias fetchconf="nvim ~/.scripts/system/fetch.sh"
 alias ff="fastfetch"
 
@@ -120,8 +131,9 @@ alias awesomeconf="nvim ~/.config/awesomeshot/awesomeshot.conf"
 alias gitgraph="git log --all --decorate --oneline --graph"
 alias gitupdate="git fetch && git pull"
 alias gitstat="git status"
-alias gitad="git add $@"
-alias gitcom="git commit -m '$@'"
+alias gitad="git add"
+# Commit with a message, no quotes needed: gitcom fix the login screen
+function gitcom { git commit -m "$*"; }
 
 #Web Server (Require install LAMP on Termux) https://github.com/xshin404/lampTermux
 alias apaconf="nvim $PREFIX/etc/apache2/httpd.conf"
@@ -134,8 +146,9 @@ alias refresh="source $HOME/.zshrc"
 alias unsource="exec $SHELL -l"
 
 #PID Login
-alias loginconf="nvim ~/.scripts/login.sh"
-alias exit="if [ -f ~/.scripts/pid/login ]; then rm ~/.scripts/pid/login; fi && exit"
+alias loginconf="nvim ~/.scripts/system/login.sh"
+alias lockon="bash ~/.scripts/system/login.sh --set"
+alias lockoff="bash ~/.scripts/system/login.sh --off"
 
 #MyIP
 alias myipconf="nvim ~/.scripts/ip.sh"

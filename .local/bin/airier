@@ -1,0 +1,139 @@
+#!/usr/bin/env bash
+#
+# airier - keep your airierTermux setup up to date.
+#
+#   airier update    pull the latest from your repo and re-apply it
+#   airier version   show the installed version
+#   airier help      show this help
+#
+# An update keeps your choices: color scheme, font, prompt theme and login
+# password. Every file it replaces is saved first in ~/.airier-backups/.
+
+GREEN="\e[92m"
+YELLOW="\e[93m"
+RED="\e[91m"
+BOLD="\e[1m"
+RESET="\e[0m"
+
+REPO_PATH_FILE="${HOME}/.config/mytermux/repo.path"
+BACKUP_DIR="${HOME}/.airier-backups"
+
+# Files that hold your own choices. An update puts these back afterwards.
+KEEP=(
+  .termux/colors.properties
+  .termux/font.ttf
+  .config/mytermux/colorscheme/used.log
+  .config/mytermux/fonts/used.log
+  .config/mytermux/zsh/used.log
+  .config/mytermux/login/passwd
+)
+
+step() { echo -e "${BOLD}›${RESET} $*"; }
+fail() { echo -e "${RED}✗${RESET} $*"; exit 1; }
+
+findRepo() {
+  local DIR
+  DIR="$(cat "${REPO_PATH_FILE}" 2> /dev/null)"
+  if [[ ! -d ${DIR}/.git ]]; then
+    for DIR in "${HOME}/airierTermux" "${HOME}/myTermux" ""; do
+      [[ -d ${DIR}/.git ]] && break
+    done
+  fi
+  [[ -n ${DIR} ]] || return 1
+  echo "${DIR}"
+}
+
+version() {
+  local REPO VERSION
+  REPO="$(findRepo)" || fail "Can't find your airierTermux folder. Clone it again:
+  git clone https://github.com/airiermonster/airierTermux.git ~/airierTermux"
+  VERSION="$(grep -m1 '^MYTERMUX_VERSION=' "${REPO}/helper/finish.sh" | cut -d'"' -f2)"
+  echo -e "airierTermux ${GREEN}v${VERSION}${RESET} ($(git -C "${REPO}" log -1 --format='%h, %cd' --date=short))"
+  echo "Folder: ${REPO}"
+}
+
+update() {
+  local REPO STAMP STATE ZSH_THEME_LINE
+  REPO="$(findRepo)" || fail "Can't find your airierTermux folder. Clone it again:
+  git clone https://github.com/airiermonster/airierTermux.git ~/airierTermux"
+
+  step "Pulling the latest changes into ${REPO}"
+  local BEFORE
+  BEFORE="$(git -C "${REPO}" rev-parse HEAD)"
+  git -C "${REPO}" pull --ff-only || fail "Couldn't pull. If you changed files in ${REPO}, commit or stash them first."
+
+  if [[ $(git -C "${REPO}" rev-parse HEAD) == "${BEFORE}" && $1 != --force ]]; then
+    echo -e "${GREEN}✓${RESET} Already up to date. (Use 'airier update --force' to re-apply anyway.)"
+    return 0
+  fi
+
+  # The dotfile list lives in the installer, so updates copy what it copies.
+  # shellcheck source=/dev/null
+  source "${REPO}/helper/dotfiles.sh"
+  # shellcheck source=/dev/null
+  source "${REPO}/helper/package.sh"
+
+  STAMP="$(date +%Y%m%d-%H%M%S)"
+  step "Backing up the files about to be replaced"
+  mkdir -p "${BACKUP_DIR}"
+  ( cd "${REPO}" && git ls-files -- "${DOTFILES[@]}" .oh-my-zsh ) \
+    | while read -r FILE; do [[ -e ${HOME}/${FILE} ]] && echo "${FILE}"; done \
+    | tar -C "${HOME}" -czf "${BACKUP_DIR}/update-${STAMP}.tar.gz" -T - 2> /dev/null
+  echo "  Saved to ${BACKUP_DIR}/update-${STAMP}.tar.gz"
+
+  STATE="$(mktemp -d)"
+  for FILE in "${KEEP[@]}"; do
+    if [[ -f ${HOME}/${FILE} ]]; then
+      mkdir -p "${STATE}/$(dirname "${FILE}")"
+      cp -f "${HOME}/${FILE}" "${STATE}/${FILE}"
+    fi
+  done
+  ZSH_THEME_LINE="$(grep -m1 '^ZSH_THEME=' "${HOME}/.zshrc" 2> /dev/null)"
+
+  step "Applying dotfiles"
+  for DOTFILE in "${DOTFILES[@]}"; do
+    cp -R "${REPO}/${DOTFILE}" "${HOME}/"
+  done
+  mkdir -p "${HOME}/.oh-my-zsh/custom/themes"
+  cp -f "${REPO}"/.oh-my-zsh/custom/themes/*.zsh-theme "${HOME}/.oh-my-zsh/custom/themes/"
+
+  step "Putting back your colors, font, prompt and password"
+  ( cd "${STATE}" && find . -type f ) | while read -r FILE; do
+    cp -f "${STATE}/${FILE}" "${HOME}/${FILE}"
+  done
+  rm -rf "${STATE}"
+  if [[ -n ${ZSH_THEME_LINE} ]]; then
+    sed -i "s|^ZSH_THEME=.*|${ZSH_THEME_LINE}|" "${HOME}/.zshrc"
+  fi
+
+  local MISSING=()
+  for PACKAGE in "${PACKAGES[@]}"; do
+    dpkg -s "${PACKAGE}" &> /dev/null || MISSING+=("${PACKAGE}")
+  done
+  if (( ${#MISSING[@]} )); then
+    step "Installing new packages: ${MISSING[*]}"
+    pkg i -y "${MISSING[@]}"
+  fi
+
+  command -v termux-reload-settings &> /dev/null && termux-reload-settings
+  echo -e "${GREEN}✓${RESET} Updated. $(version | head -n 1)"
+}
+
+main() {
+  case "$1" in
+    update)  shift; update "$@" ;;
+    version) version ;;
+    ""|help|-h|--help)
+      sed -n '3,10p' "$0" | sed 's/^# \{0,1\}//'
+      ;;
+    *)
+      echo -e "${YELLOW}Unknown command '$1'.${RESET}"
+      sed -n '3,10p' "$0" | sed 's/^# \{0,1\}//'
+      return 1
+      ;;
+  esac
+}
+
+# An update overwrites this very file. Bash reads scripts as it goes, so
+# call main and exit on one line: it is read in full before anything runs.
+main "$@"; exit $?
