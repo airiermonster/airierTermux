@@ -3,8 +3,8 @@
 PACKAGES=(
   bat curl eza fastfetch fresh-editor fzf gh git
   imagemagick inotify-tools lf micro mosh neovim
-  nodejs-lts openssh python termux-api tilde tmux
-  unzip wget zsh
+  nodejs-lts openssh python tealdeer termux-api tilde
+  tmux unzip wget zsh
 )
 
 # Print "name version download-size unit installed-size unit" per package.
@@ -143,6 +143,13 @@ function installPackages() {
     fi
 
   done
+
+  # The tldr pages, so "tldr tar" works straight away, even offline.
+  if command -v tldr &> /dev/null; then
+    start_animation "       Downloading ${COLOR_WARNING}'${COLOR_SUCCESS}tldr pages${COLOR_WARNING}'${COLOR_BASED} ..."
+    timeout 120 tldr --update < /dev/null &> /dev/null
+    stop_animation $?
+  fi
 
   setCursor on
 

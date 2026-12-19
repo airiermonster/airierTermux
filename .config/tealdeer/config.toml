@@ -1,0 +1,33 @@
+# tldr (tealdeer): short, example-first help for a command.
+#   tldr tar        examples for tar
+#   tldr --update   get the latest pages (also happens by itself monthly)
+#   tldr --list     every command it knows
+# Every option: https://tealdeer-rs.github.io/tealdeer/config.html
+#
+# airierTermux fits each page to your screen (see ~/.scripts/zsh/fit.zsh),
+# so long examples wrap under themselves instead of at the left edge.
+
+[display]
+compact = false
+use_pager = false
+
+[updates]
+auto_update = true
+auto_update_interval_hours = 720
+
+[style.command_name]
+foreground = "magenta"
+bold = true
+
+[style.description]
+foreground = "white"
+
+[style.example_text]
+foreground = "green"
+
+[style.example_code]
+foreground = "cyan"
+
+[style.example_variable]
+foreground = "yellow"
+underline = true
