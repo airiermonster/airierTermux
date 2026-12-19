@@ -9,7 +9,8 @@ alias chfont="~/.scripts/fonts/fonts.sh"
 # After `airier update` or `restore`, reopen the shell so the changes are
 # live at once. After `uninstall`, drop into plain bash.
 function airier {
-  command airier "$@" || return
+  # Through bash, so it works even if the file lost its "executable" flag.
+  bash "$HOME/.local/bin/airier" "$@" || return
   if [[ $1 == update || $1 == restore ]]; then
     export AIRIER_SKIP_AUTOSTART=1
     exec zsh
@@ -159,7 +160,6 @@ alias fetch="bash ~/.scripts/system/fetch.sh"
 alias fetchconf="edit ~/.scripts/system/fetch.sh"
 alias ff="fastfetch"
 
-alias awesomeconf="edit ~/.config/awesomeshot/awesomeshot.conf"
 
 #git
 alias gitgraph="git log --all --decorate --oneline --graph"

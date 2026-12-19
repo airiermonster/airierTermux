@@ -117,6 +117,7 @@ update() {
   if [[ -n ${ZSH_THEME_LINE} ]]; then
     sed -i "s|^ZSH_THEME=.*|${ZSH_THEME_LINE}|" "${HOME}/.zshrc"
   fi
+  chmod +x "${HOME}"/.local/bin/* 2> /dev/null
   # The new termux.properties has the editing keys; put back the server keys
   # if you were using them, and refresh the SSH defaults.
   if [[ $(cat "${HOME}/.config/mytermux/keys/used.log" 2> /dev/null) == ssh ]]; then

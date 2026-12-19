@@ -37,24 +37,42 @@ ARRAY_ANIMATION=(
   "    ${COLOR_BLUE}${ICON}${COLOR_GREEN}${ICON}${COLOR_RED}${ICON}${COLOR_YELLOW}${ICON}${COLOR_MAGENTA}${ICON}"
 )
 
+# How wide a message looks on screen: without colour codes.
+function visibleLength() {
+  local PLAIN
+  PLAIN="$(printf '%b' "$1" | sed 's/\x1b\[[0-9;]*m//g')"
+  echo "${#PLAIN}"
+}
+
+function screenColumns() {
+  local COLS="${COLUMNS}"
+  [[ -n ${COLS} ]] || COLS="$(stty size < /dev/tty 2> /dev/null | cut -d' ' -f2)"
+  echo "${COLS:-80}"
+}
+
 function animation() {
 
  case $1 in
 
    start )
-    
-      # let column=$(tput cols)-${#2}-8
-      let column=$(echo $COLUMNS)-${#2}-8
 
-      printf "%${column}s"
+      # Five dots fit next to the message on a wide screen. On a phone the
+      # line would wrap, and every frame would print a new broken line, so
+      # use one dot that changes colour instead.
+      local FRAMES=("${ARRAY_ANIMATION[@]}") MESSAGE="$2" COLS
+      COLS=$(screenColumns)
+      if (( $(visibleLength "$MESSAGE") + 16 > COLS )); then
+        FRAMES=("${COLOR_BLUE}${ICON}" "${COLOR_GREEN}${ICON}" "${COLOR_YELLOW}${ICON}" "${COLOR_RED}${ICON}" "${COLOR_MAGENTA}${ICON}")
+        # Still too long for one dot: shorten the message itself.
+        if (( $(visibleLength "$MESSAGE") + 5 > COLS )); then
+          MESSAGE="$(printf '%b' "$MESSAGE" | sed 's/\x1b\[[0-9;]*m//g; s/^ *//')"
+          MESSAGE="  ${MESSAGE:0:$(( COLS - 8 ))}…"
+        fi
+      fi
 
       while true; do
-        for i in {0..4}; do
-          printf "\b\r\033[2K${COLOR_DEFAULT}${2} ${ARRAY_ANIMATION[i]}"
-          sleep 0.12
-        done
-        for i in {4..0}; do
-          printf "\b\r\033[2K${COLOR_DEFAULT}${2} ${ARRAY_ANIMATION[i]}"
+        for i in 0 1 2 3 4 3 2 1; do
+          printf "\r\033[2K${COLOR_DEFAULT}%b %b" "$MESSAGE" "${FRAMES[i]}"
           sleep 0.12
         done
       done
@@ -69,16 +87,31 @@ function animation() {
      fi
 
      kill ${3} > /dev/null 2>&1
+     # Let it stop before writing over its line.
+     while kill -0 ${3} 2> /dev/null; do sleep 0.02; done
 
-     echo -en "\b${COLOR_DEFAULT}  --> ["
+     # 0 worked, 2 had nothing to do, anything else failed.
+     local RESULT
+     case $2 in
+       0) RESULT="${COLOR_GREEN}${OK}${COLOR_DEFAULT}" ;;
+       2) RESULT="${COLOR_YELLOW}SKIPPED${COLOR_DEFAULT}" ;;
+       *) RESULT="${COLOR_RED}${NO}${COLOR_DEFAULT}" ;;
+     esac
 
-     if [[ $2 -eq 0 ]]; then
-       echo -en " ${COLOR_GREEN}${OK}${COLOR_DEFAULT} "
+     # The whole line on one row: shorten the arrow, then the message, so
+     # it never wraps on a narrow screen.
+     local MESSAGE="${4}" COLS SHOWN
+     COLS=$(screenColumns)
+     SHOWN="$(printf '%b' "$RESULT" | sed 's/\x1b\[[0-9;]*m//g')"
+     if (( $(visibleLength "$MESSAGE") + ${#SHOWN} + 10 <= COLS )); then
+       printf "\r\033[2K${COLOR_DEFAULT}%b  --> [ %b ]\n" "$MESSAGE" "$RESULT"
      else
-       echo -en " ${COLOR_RED}${NO}${COLOR_DEFAULT} "
+       MESSAGE="$(printf '%b' "$MESSAGE" | sed 's/\x1b\[[0-9;]*m//g; s/^ *//')"
+       # "  " + message + " [ " + result + " ]", one column spare.
+       local ROOM=$(( COLS - ${#SHOWN} - 8 ))
+       (( ${#MESSAGE} > ROOM )) && MESSAGE="${MESSAGE:0:$(( ROOM - 1 ))}…"
+       printf "\r\033[2K${COLOR_DEFAULT}  %s [ %b ]\n" "$MESSAGE" "$RESULT"
      fi
-
-     echo -e "${COLOR_DEFAULT}]"     
 
    ;;
 
@@ -96,6 +129,7 @@ function animation() {
 function start_animation() {
 
   setCursor off
+  animation_message="${1}"
   animation "start" "${1}" &
   animation_pid=${!}
   disown
@@ -104,8 +138,10 @@ function start_animation() {
 
 function stop_animation() {
 
-  animation "stop" $1 $animation_pid
-  unset $animation_pid
+  local STATUS=$1
+  animation "stop" "$STATUS" "$animation_pid" "$animation_message"
+  unset animation_pid animation_message
   setCursor on
+  return "$STATUS"
 
 }

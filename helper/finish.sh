@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-MYTERMUX_VERSION="1.4.0"
+MYTERMUX_VERSION="1.4.1"
 
 function alertFinish() {
 
@@ -39,8 +39,8 @@ function mainAlert() {
 
   saveRepoPath
   alertFinish
-  alertNotification &> /dev/null
-  alertTorch &> /dev/null
+  alertNotification < /dev/null &> /dev/null
+  alertTorch < /dev/null &> /dev/null
 
 }
 
@@ -49,8 +49,17 @@ function mainAlert() {
 function startShell() {
 
   cd "${HOME}"
+  # Stop a progress animation that might still be running, and put the
+  # terminal back to normal in case a step left it in a strange mode.
+  [[ -n ${animation_pid} ]] && kill "${animation_pid}" 2> /dev/null
+  stty sane < /dev/tty 2> /dev/null
+  printf '\e[?25h'
+  echo -e "    If nothing shows up in a few seconds, close Termux completely and open it again.\n"
   # Count the new zsh as a fresh session so the fetch screen shows.
   export SHLVL=0
+  if { : < /dev/tty; } 2> /dev/null; then
+    exec zsh -l < /dev/tty > /dev/tty 2>&1
+  fi
   exec zsh -l
 
 }

@@ -61,23 +61,16 @@ function backupDotFiles() {
     start_animation "       Backup ${COLOR_WARNING}'${COLOR_SUCCESS}${BACKUP_DOTFILE}${COLOR_WARNING}'${COLOR_BASED} ..."
     sleep 0.2
 
-    if [[ -d "$HOME/$BACKUP_DOTFILE" || -f "$HOME/$BACKUP_DOTFILE" ]]; then
+    if [[ -e "$HOME/$BACKUP_DOTFILE" || -L "$HOME/$BACKUP_DOTFILE" ]]; then
 
-      mv ${HOME}/${BACKUP_DOTFILE} ${HOME}/${BACKUP_DOTFILE}.$(date +%Y.%m.%d-%H.%M.%S).backup
-
-      if [[ -d ${HOME}/${BACKUP_DOTFILE}.$(date +%Y.%m.%d-%H.%M.%S).backup || -f ${HOME}/${BACKUP_DOTFILE}.$(date +%Y.%m.%d-%H.%M.%S).backup ]]; then
-
-        stop_animation $? || exit 1
-
-      else
-
-        stop_animation $?
-
-      fi
+      BACKUP_NAME="${HOME}/${BACKUP_DOTFILE}.$(date +%Y.%m.%d-%H.%M.%S).backup"
+      mv "${HOME}/${BACKUP_DOTFILE}" "${BACKUP_NAME}" && [[ -e ${BACKUP_NAME} ]]
+      stop_animation $? || exit 1
 
     else
 
-      stop_animation $?
+      # A fresh Termux doesn't have it yet: nothing to back up.
+      stop_animation 2
 
     fi
 
@@ -102,8 +95,8 @@ function installDotFiles() {
 
       if [[ -d $HOME/$DOTFILE || -f $HOME/$DOTFILE ]]; then
 
-        termux-reload-settings
-        stop_animation $? || exit 1
+        termux-reload-settings &> /dev/null
+        stop_animation 0
 
       else
 
@@ -133,5 +126,8 @@ function installDotFiles() {
   echo -e ""
 
   setCursor on
-  
+
+  # Git on Android and Windows can lose the "executable" flag; without it
+  # the commands in ~/.local/bin give "permission denied".
+  chmod +x "${HOME}"/.local/bin/* 2> /dev/null
 }

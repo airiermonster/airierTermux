@@ -43,7 +43,9 @@ function NvChad() {
   # Install the plugins in the background instead of opening Neovim and
   # waiting for you to quit it.
   start_animation "       Installing ${COLOR_WARNING}'${COLOR_SUCCESS}NvChad plugins${COLOR_WARNING}'${COLOR_BASED} ..."
-  timeout 600 nvim --headless "+Lazy! sync" +qa &> /dev/null
+  # No keyboard for it (< /dev/null): Neovim and the git and build jobs it
+  # starts must not touch the terminal the new shell is about to use.
+  timeout 600 nvim --headless "+Lazy! sync" +qa < /dev/null &> /dev/null
   stop_animation $?
 
 }

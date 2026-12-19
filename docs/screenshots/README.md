@@ -20,7 +20,6 @@ Save each one in this folder with the file name shown.
 ## How to take them
 
 - Android screenshot: press power and volume down together, then copy the image to this folder.
-- Or use `awesomeshot`, which comes with airierTermux and adds a window frame.
 
 ## Add them to the README
 
