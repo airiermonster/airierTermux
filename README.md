@@ -23,6 +23,7 @@ airierTermux is by Maximillian, built on [myTermux](https://github.com/mayTermux
 - [What's new compared to myTermux](#whats-new-compared-to-mytermux)
 - [Using airierTermux](#using-airiertermux)
   - [Themes, colors and fonts](#themes-colors-and-fonts)
+  - [SSH: connecting to your servers](#ssh-connecting-to-your-servers)
   - [Text editors](#text-editors)
   - [The keyboard bar](#the-keyboard-bar)
   - [Handy commands](#handy-commands)
@@ -153,6 +154,7 @@ The installer installs anything else it needs (`bc`, `curl`) by itself.
 - Eight more Nerd Fonts, downloaded only when you pick one.
 - Python, Node.js, GitHub CLI and fastfetch.
 - `airier update`, `restore`, `sync`, `check` and `uninstall`.
+- SSH tools: saved servers with a picker, keys in one step, a wake lock, keep-alive, mosh, tmux on the server, a keyboard bar for servers, and SSH into the phone.
 - Home screen shortcuts, a `tips` cheat sheet, easy tmux keys, phone storage shortcuts, and a notification when a long command finishes.
 - Automatic checks and tests for the scripts on GitHub.
 
@@ -182,6 +184,57 @@ To skip the list, add a name: `chcolor dracula`, `chzsh simple`. Or try `chcolor
 
 - **38 color schemes**, including Catppuccin (Mocha, Macchiato, Frappé, Latte), Tokyo Night (Night, Storm, Moon, Day), Rosé Pine (main, Moon, Dawn), Kanagawa (Wave, Dragon, Lotus), Nord, Dracula, Gruvbox, One Dark and Ayu.
 - **Fonts:** Fira Code, JetBrains Mono and MesloLGS NF come installed. `chfont` also lists eight marked "download": Hack, Cascadia Code, Source Code Pro, Ubuntu Mono, Victor Mono, Mononoki, 0xProto and Inconsolata. Pick one and it downloads (2–3 MB) and applies. Scrolling past them doesn't download anything.
+
+### SSH: connecting to your servers
+
+airierTermux is set up for using your phone as an SSH client.
+
+**Save a server once, then connect with a tap:**
+
+```bash
+hostadd      # answer a few questions: name, address, username, port
+hosts        # pick a server from the list and connect
+hosts home   # or connect straight to one
+```
+
+`hostadd` can also make a **home screen button** for the server (with Termux:Widget, listed as `SSH/name`). `hostrm home` forgets one, and `hostedit` opens your saved servers in the editor. Tab completes server names.
+
+**Log in with a key instead of a password:**
+
+| Command | What it does |
+| --- | --- |
+| `sshkey` | Makes your SSH key the first time (the modern ed25519 kind), shows it and copies it to the clipboard |
+| `sshkey copy home` | Puts your key on a server. You type the password one last time |
+| `sshkey github` | Adds your key to your GitHub account |
+
+If you give the key a passphrase, you type it once and it's remembered until Termux closes.
+
+**Staying connected on a phone.** Phones drop connections: the screen turns off, Android pauses apps in the background, Wi-Fi switches to mobile data. airierTermux handles this in four ways:
+
+- **Wake lock:** while `ssh` or `mosh` is running, Termux holds a wake lock so Android doesn't stop it in the background. It's released when your last session ends. To skip it once, use `command ssh`.
+- **Keep-alive:** a dead connection is noticed within about two minutes instead of freezing forever.
+- **Fast reconnect:** a second session to the same server opens instantly, and stays ready for 10 minutes after you log out.
+- **mosh** (optional, per server): stays connected through network changes and sleep. Answer yes to mosh in `hostadd`. The server needs mosh installed too (`sudo apt install mosh` on Debian or Ubuntu).
+
+**Never lose your work:** answer yes to tmux in `hostadd` (or connect with `sshmux home`), and you land in a tmux session on the server. If the connection drops, connect again and you're back exactly where you were. The server needs tmux; without it you just get a normal session.
+
+**A keyboard bar for servers:** `chkeys` swaps the keyboard bar to server keys: ^C, ^D, ^R, ^Z, CLR (clear) and TMUX (tmux's Ctrl+b) on top, and `|` `~` `-` `/` `*` `>` on the bottom row (swipe up for `&` `` ` `` `_` `\` `#` `<`). Run `chkeys` again to get the editing keys back. Updates keep your choice.
+
+**Log in to the phone from your PC:**
+
+```bash
+phonessh on    # starts an SSH server and shows the command to type on your PC
+phonessh off   # stops it
+```
+
+The PC must be on the same Wi-Fi. The first time, it offers to set a Termux password. Turn it off when you're done, especially on public Wi-Fi.
+
+<details>
+<summary><strong>Your own ~/.ssh/config is safe</strong></summary>
+
+airierTermux never replaces your `~/.ssh` folder or your keys. It adds two marked blocks to `~/.ssh/config`: saved servers at the top, and its defaults at the bottom, so anything you write yourself takes priority. Before the first change it saves a copy as `~/.ssh/config.before-airier`. `airier uninstall` moves your saved servers into `~/.ssh/config` so they keep working, and removes the rest.
+
+</details>
 
 ### Text editors
 
@@ -217,6 +270,7 @@ Type `tips` to search all of them. Enter puts the command on your prompt, so you
 | `storage` | Let Termux see your phone's files (if you said no during install) |
 | `sd` `dl` `dcim` `ss` `ms` `ds` | Jump to main storage, Downloads, Camera, Screenshots, Movies, Documents |
 | `open file.pdf` | Open a file in an Android app |
+| `hosts` / `hostadd` | Connect to a saved server / save one ([more](#ssh-connecting-to-your-servers)) |
 | `lockon` / `lockoff` | Turn a password screen for new sessions on or off |
 | `ff` | Show system info (the fetch screen) |
 | `disk` / `battery` | Show storage use / battery level |
@@ -241,6 +295,7 @@ Install [Termux:Widget](https://f-droid.org/en/packages/com.termux.widget/) (fro
 | Files | Browses your phone's storage |
 | System info | Shows the fetch screen |
 | Update airierTermux | Runs `airier update` |
+| SSH/*name* | Connects to a server you saved with `hostadd` |
 
 If you turned on `lockon`, shortcuts ask for the password first. Add your own by putting a script in `~/.shortcuts/`.
 
@@ -300,7 +355,8 @@ The first time, sign in to GitHub with `gh auth login`, then run `gh auth setup-
 | --- | --- |
 | Shell and terminal | `zsh` with Oh My Zsh, `tmux`, `fzf`, `bat`, `eza`, `lf`, `inotify-tools` |
 | Editors | `fresh-editor` (default), `micro`, `tilde`, `neovim` |
-| Development | `git`, `gh` (GitHub CLI), `python`, `nodejs-lts` (with npm), `openssh` |
+| Development | `git`, `gh` (GitHub CLI), `python`, `nodejs-lts` (with npm) |
+| SSH | `openssh`, `mosh` |
 | Downloads and archives | `curl`, `wget`, `unzip` |
 | System info | `fastfetch`, `neofetch`, `termux-api` |
 | Screenshots | `awesomeshot`, `imagemagick` |

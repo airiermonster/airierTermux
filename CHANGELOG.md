@@ -3,6 +3,41 @@
 All changes airierTermux makes to the original
 [myTermux](https://github.com/mayTermux/myTermux) by xShin.
 
+## 1.3.0 (19 December 2026)
+
+### Added
+
+- Saved servers: `hostadd` asks a few questions and saves a server, `hosts`
+  picks one and connects, `hostrm` and `hostedit` manage them, and Tab
+  completes their names.
+- A home screen button for each saved server (Termux:Widget, `SSH/name`).
+- `sshkey`: make an ed25519 key, copy it to a server (`sshkey copy`) or to
+  GitHub (`sshkey github`). One ssh-agent is shared by every session, so a
+  passphrase is typed once until Termux closes. `gitssh` now runs
+  `sshkey github`.
+- A wake lock while `ssh` or `mosh` runs, so Android doesn't stop Termux
+  in the background. The last session to end releases it.
+- Keep-alive (a dead connection is noticed in about two minutes) and
+  connection reuse (a second session to a server opens at once).
+- mosh, per server, for connections that survive network changes.
+- tmux on the server, per server or with `sshmux`, so a dropped
+  connection loses nothing.
+- `chkeys` switches the keyboard bar between editing keys and server keys.
+- `phonessh on|off|status` lets your PC log in to the phone.
+
+### Fixed
+
+- The Update airierTermux and System info home screen shortcuts couldn't
+  find `airier` and `rxfetch`.
+- `myipconf` opened a file that doesn't exist.
+
+### Changed
+
+- airierTermux adds marked blocks to `~/.ssh/config` and never replaces
+  your own settings or keys. It saves `~/.ssh/config.before-airier`
+  before the first change.
+- Removed the commented-out ssh-agent code from `.autostart`.
+
 ## 1.2.1 (19 December 2026)
 
 ### Fixed

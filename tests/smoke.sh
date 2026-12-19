@@ -129,6 +129,63 @@ for SHORTCUT in "${REPO}"/.shortcuts/*; do
   check "shortcut '${SHORTCUT##*/}' asks for the login password first" "grep -q 'login.sh' \"${SHORTCUT}\""
 done
 
+# --- SSH --------------------------------------------------------------------
+
+SHOME="$(mktemp -d)"
+ASSH="${REPO}/.local/bin/airier-ssh"
+mkdir -p "${SHOME}/.ssh"
+printf 'Host work\n  HostName w.example.com\n  ServerAliveInterval 5\n' > "${SHOME}/.ssh/config"
+sshG() { command ssh -F "$SHOME/.ssh/config" -G "$1" 2> /dev/null | awk -v k="$2" '$1 == k { print $2; exit }'; }
+HOME="${SHOME}" bash "${ASSH}" setup
+cp "${SHOME}/.ssh/config" "${SHOME}/first"
+HOME="${SHOME}" bash "${ASSH}" setup
+check "ssh setup keeps your own config" 'grep -q "HostName w.example.com" "$SHOME/.ssh/config" && [[ -f $SHOME/.ssh/config.before-airier ]]'
+check "ssh setup twice changes nothing" 'cmp -s "$SHOME/first" "$SHOME/.ssh/config"'
+if command -v ssh > /dev/null; then
+  check "your own ssh settings win over the defaults" '[[ $(sshG work serveraliveinterval) == 5 ]]'
+  check "the keep-alive default applies to other servers" '[[ $(sshG other serveraliveinterval) == 30 && $(sshG other controlmaster) == auto ]]'
+fi
+HOME="${SHOME}" bash "${ASSH}" add home me@10.0.0.2:2222 --tmux > /dev/null
+HOME="${SHOME}" bash "${ASSH}" add vps root@vps.example.com --mosh --no-button > /dev/null
+if command -v ssh > /dev/null; then
+  check "hostadd saves user, address and port" '[[ $(sshG home user) == me && $(sshG home hostname) == 10.0.0.2 && $(sshG home port) == 2222 ]]'
+fi
+check "hostadd refuses a name that's taken" '! HOME="$SHOME" bash "$ASSH" add home x@y > /dev/null'
+check "hostadd makes a home screen button" '[[ -x $SHOME/.shortcuts/SSH/home ]] && [[ ! -e $SHOME/.shortcuts/SSH/vps ]]'
+check "hosts lists every server" '[[ $(HOME="$SHOME" bash "$ASSH" hostnames | xargs) == "home vps work" ]]'
+HOME="${SHOME}" bash "${ASSH}" rm home > /dev/null
+check "hostrm forgets the server and its button" '[[ $(HOME="$SHOME" bash "$ASSH" hostnames | xargs) == "vps work" && ! -e $SHOME/.shortcuts/SSH/home ]]'
+check "hostrm leaves your own entries alone" '! HOME="$SHOME" bash "$ASSH" rm work > /dev/null && grep -q "Host work" "$SHOME/.ssh/config"'
+
+stub ssh 'echo "ssh $*" >> "$HOME/ssh.log"; sleep "${STUB_SLEEP:-0}"'
+stub mosh 'echo "mosh $*" >> "$HOME/ssh.log"'
+stub termux-wake-lock 'echo lock >> "$HOME/wake.log"'
+stub termux-wake-unlock 'echo unlock >> "$HOME/wake.log"'
+HOME="${SHOME}" bash "${ASSH}" connect vps > /dev/null
+check "a server saved with --mosh connects with mosh" 'grep -q "^mosh --experimental-remote-ip=remote vps" "$SHOME/ssh.log"'
+HOME="${SHOME}" bash "${ASSH}" mux work > /dev/null
+check "sshmux opens tmux on the server" 'grep -q "^ssh -t work .*tmux new-session -A -s airier" "$SHOME/ssh.log"'
+rm -f "${SHOME}/wake.log"
+( HOME="${SHOME}" STUB_SLEEP=2 bash "${ASSH}" run ssh a ) &
+sleep 1
+HOME="${SHOME}" bash "${ASSH}" run ssh b
+check "a second session shares the wake lock" '[[ $(cat "$SHOME/wake.log" | xargs) == lock ]]'
+wait
+check "the wake lock is released after the last session" '[[ $(cat "$SHOME/wake.log" | xargs) == "lock unlock" ]]'
+
+mkdir -p "${SHOME}/.termux" "${SHOME}/.config/mytermux"
+cp "${REPO}/.termux/termux.properties" "${SHOME}/.termux/"
+cp -R "${REPO}/.config/mytermux/keys" "${SHOME}/.config/mytermux/"
+HOME="${SHOME}" bash "${ASSH}" keys > /dev/null
+check "chkeys switches to the server keys" 'grep -q "display: \"TMUX\"" "$SHOME/.termux/termux.properties" && grep -q "^allow-external-apps" "$SHOME/.termux/termux.properties"'
+HOME="${SHOME}" bash "${ASSH}" keys > /dev/null
+check "chkeys switches back exactly" 'cmp -s "$SHOME/.termux/termux.properties" "$REPO/.termux/termux.properties"'
+
+HOME="${SHOME}" bash "${ASSH}" unsetup
+check "uninstall keeps saved servers in your ssh config" 'grep -q "Host vps" "$SHOME/.ssh/config" && grep -q "Host work" "$SHOME/.ssh/config" && ! grep -q airierTermux "$SHOME/.ssh/config"'
+rm -f "${STUBS}/ssh" "${STUBS}/mosh"
+rm -rf "${SHOME}"
+
 # --- Aliases ----------------------------------------------------------------
 
 check "gitcom keeps the whole message" '[[ $(bash -c "git() { printf \"<%s>\" \"\$@\"; }; source \"$REPO/.aliases\" 2> /dev/null; gitcom fix the login") == "<commit><-m><fix the login>" ]]'
