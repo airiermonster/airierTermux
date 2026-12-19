@@ -51,7 +51,13 @@ D=$(mktemp -d); echo "hack font" > "$D/HackNerdFontMono-Regular.ttf"
 tar -cJf "$OUT" -C "$D" HackNerdFontMono-Regular.ttf'
 FONTS="${HOME}/.scripts/fonts/fonts.sh"
 check "chfont marks fonts that need downloading" 'bash "$FONTS" --preview "Hack Nerd Font Mono (download)" | grep -q "Not on your phone yet"'
-check "browsing a download entry does not download it" '! bash "$FONTS" --apply "Hack Nerd Font Mono (download)" && [[ ! -f "$HOME/.fonts/Hack Nerd Font Mono.ttf" ]]'
+bash "$FONTS" --apply "Hack Nerd Font Mono (download)"; sleep 1
+check "browsing a download entry does not download it" '[[ ! -f "$HOME/.fonts/Hack Nerd Font Mono.ttf" ]]'
+printf 'font B' > "${HOME}/.fonts/Font B.ttf"; printf 'font C' > "${HOME}/.fonts/Font C.ttf"
+bash "$FONTS" --apply "Font B"; bash "$FONTS" --apply "Font C"; sleep 1.5
+check "browsing fonts applies only where you stop" '[[ $(cat "$HOME/.termux/font.ttf") == "font C" ]]'
+check "a font swap leaves no half-written file" '[[ ! -e $HOME/.termux/font.ttf.new ]]'
+bash "${HOME}/.scripts/fonts/fonts.sh" "Font A" > /dev/null
 bash "${FONTS}" "Hack Nerd Font Mono" > /dev/null 2>&1
 check "picking a download entry downloads and applies it" '[[ $(cat "$HOME/.termux/font.ttf") == "hack font" ]]'
 
@@ -341,6 +347,23 @@ check "the zsh setup loads fit.zsh" 'grep -q "^source \$HOME/.scripts/zsh/fit.zs
 check "the zsh setup loads android.zsh" 'grep -q "^source \$HOME/.scripts/zsh/android.zsh" "$REPO/.zshrc"'
 check "the ss Screenshots shortcut isn't overridden" '! grep -qE "^(function ss|ss\(\))" "$REPO/.scripts/zsh/android.zsh"'
 check "df -h and du -h are never re-wrapped" 'grep -q "(df|du|free|ls|sort" "$REPO/.scripts/zsh/fit.zsh"'
+
+# --- Fonts and root -----------------------------------------------------------
+
+check "every bundled font is a Nerd Fonts 3 Mono build" '[[ $(ls "$REPO/.fonts" | grep -vc "Nerd Font Mono") == 0 && $(ls "$REPO/.fonts" | wc -l) == 8 ]]'
+check "the default font is one of the bundled fonts" 'cmp -s "$REPO/.termux/font.ttf" "$REPO/.fonts/$(sed "s/\.ttf$//" "$REPO/.config/mytermux/fonts/used.log").ttf"'
+check "every renamed font has its new file" 'sed -n "/^FONT_RENAMES=(/,/^)/p" "$REPO/.local/bin/airier" | grep "|" | sed "s/.*|//; s/\"$//" | while read -r N; do [[ -f "$REPO/.fonts/$N.ttf" ]] || exit 1; done'
+FH="$(mktemp -d)"; mkdir -p "$FH/.fonts" "$FH/.termux" "$FH/.config/mytermux/fonts"
+printf 'old medium' > "$FH/.fonts/Fira Code Medium Nerd Font Complete Mono.ttf"; printf 'old bold' > "$FH/.fonts/Fira Code Bold Nerd Font.ttf"
+printf 'new medium' > "$FH/.fonts/Fira Code Medium Nerd Font Mono.ttf"; printf 'new bold' > "$FH/.fonts/Fira Code Bold Nerd Font Mono.ttf"
+printf 'old medium' > "$FH/.termux/font.ttf"; echo "Fira Code Bold Nerd Font.ttf" > "$FH/.config/mytermux/fonts/used.log"
+HOME="$FH" bash -c "$(sed -n "/^FONT_RENAMES=(/,/^)/p; /^upgradeFonts() {/,/^}/p" "$REPO/.local/bin/airier"); upgradeFonts" > /dev/null
+check "update swaps the font in use for its new build" '[[ $(cat "$FH/.termux/font.ttf") == "new medium" ]]'
+check "update fixes an out-of-date font note" '[[ $(cat "$FH/.config/mytermux/fonts/used.log") == "Fira Code Medium Nerd Font Mono.ttf" ]]'
+check "update removes the old fonts" '[[ ! -e "$FH/.fonts/Fira Code Bold Nerd Font.ttf" && ! -e "$FH/.fonts/Fira Code Medium Nerd Font Complete Mono.ttf" ]]'
+rm -rf "$FH"
+check "airier root on refuses on a phone without root" '! bash "$REPO/.local/bin/airier" root on > /dev/null 2>&1 && [[ ! -f $HOME/.config/mytermux/root.on ]]'
+check "ls is the long list" 'grep -q "^alias ls=\"eza -l " "$REPO/.aliases"'
 
 # --- Aliases ----------------------------------------------------------------
 

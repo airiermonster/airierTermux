@@ -3,6 +3,35 @@
 All changes airierTermux makes to the original
 [myTermux](https://github.com/mayTermux/myTermux) by xShin.
 
+## 1.5.2 (20 December 2026)
+
+### Fixed
+
+- chfont could close Termux while you moved through the list: it copied
+  each font over the old one while Termux was reading it. Fonts are now
+  swapped in one step, and only once you stop on one for a moment.
+  chcolor swaps its file the same way.
+- Icons showing as boxes. The bundled fonts were Nerd Fonts 2 builds,
+  without the 6,900 Material Design icons that eza and others use now.
+  They're replaced with Nerd Fonts 3.5.1 Mono builds of the same fonts:
+  Fira Code, JetBrains Mono and MesloLGS. `airier update` switches the
+  font you use to its new build and removes the old files.
+- Zooming after `airier help` (or any of our help) now re-wraps it
+  properly for the new width.
+
+### Added
+
+- Root mode for rooted phones, off unless you turn it on with
+  `airier root on`. It installs tsu (`sudo`), makes ip, arp, route and
+  netstat run as root so they show everything, gives root shells a red
+  `# root` prompt and their own home, and `airier doctor` checks it.
+- `ports`: what's listening on this phone (every port and program with
+  root, otherwise an nmap scan).
+
+### Changed
+
+- `ls` is a long list, like `ls -l`, with icons and folders first.
+
 ## 1.5.1 (20 December 2026)
 
 ### Fixed

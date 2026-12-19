@@ -29,6 +29,7 @@ airierTermux is by Maximillian, built on [myTermux](https://github.com/mayTermux
   - [The keyboard bar](#the-keyboard-bar)
   - [Text that fits your screen](#text-that-fits-your-screen)
   - [tldr: examples for any command](#tldr-examples-for-any-command)
+  - [Rooted phones](#rooted-phones)
   - [Handy commands](#handy-commands)
   - [Home screen shortcuts](#home-screen-shortcuts)
   - [tmux: several terminals on one screen](#tmux-several-terminals-on-one-screen)
@@ -191,7 +192,7 @@ In the lists, use the arrow keys or type to search. **Enter** keeps the highligh
 To skip the list, add a name: `chcolor dracula`, `chzsh simple`. Or try `chcolor random` and `chfont random`.
 
 - **38 color schemes**, including Catppuccin (Mocha, Macchiato, Frappé, Latte), Tokyo Night (Night, Storm, Moon, Day), Rosé Pine (main, Moon, Dawn), Kanagawa (Wave, Dragon, Lotus), Nord, Dracula, Gruvbox, One Dark and Ayu.
-- **Fonts:** Fira Code, JetBrains Mono and MesloLGS NF come installed. `chfont` also lists eight marked "download": Hack, Cascadia Code, Source Code Pro, Ubuntu Mono, Victor Mono, Mononoki, 0xProto and Inconsolata. Pick one and it downloads (2–3 MB) and applies. Scrolling past them doesn't download anything.
+- **Fonts:** Fira Code, JetBrains Mono and MesloLGS come installed, all Nerd Fonts 3 builds with the full set of icons that `ls`, the prompt and lf use. `chfont` also lists eight marked "download": Hack, Cascadia Code, Source Code Pro, Ubuntu Mono, Victor Mono, Mononoki, 0xProto and Inconsolata. Pick one and it downloads (2–3 MB) and applies. Scrolling past them doesn't download anything.
 
 ### SSH: connecting to your servers
 
@@ -301,6 +302,23 @@ tldr tar        tldr ffmpeg        tldr git rebase
 
 It's [tealdeer](https://tealdeer-rs.github.io/tealdeer/), the fast tldr written in Rust. The pages are downloaded during install, so it works offline, and they update by themselves once a month (or now with `tldr --update`). Pages are fitted to your screen like help is.
 
+### Rooted phones
+
+Root mode is off unless you turn it on, and only works on a rooted phone (Magisk, KernelSU or APatch):
+
+```
+airier root on
+```
+
+Allow Termux in the pop-up from your root app. Then:
+
+- `sudo <command>` runs one command as root (from [tsu](https://github.com/cswl/tsu), installed for you).
+- `sudo -s` opens a root shell with a red `# root` prompt. It has its own home folder, `~/.suroot`, so root never leaves files in yours that you can't change. `exit` leaves it.
+- `ip`, `arp`, `route` and `netstat` run as root, so they show everything instead of saying what Android hides. `ports` lists every open port and the program behind it.
+- `airier doctor` checks that root still answers.
+
+Turn it off with `airier root off`. Root can change Android itself, so take care with what you run as root.
+
 ### Handy commands
 
 Type `tips` to search all of them. Enter puts the command on your prompt, so you can add to it or press Enter again to run it.
@@ -311,6 +329,8 @@ Type `tips` to search all of them. Enter puts the command on your prompt, so you
 | `tldr tar` | Short examples for any command ([more](#tldr-examples-for-any-command)) |
 | `h gh repo` | Fit any command's output to your screen ([more](#text-that-fits-your-screen)) |
 | `lanscan` | List the devices on your Wi-Fi (needs `pkg install nmap`) |
+| `ports` | What's listening on this phone |
+| `airier root on` | Rooted phone? Use root: `sudo`, and network commands that show everything ([more](#rooted-phones)) |
 | `storage` | Let Termux see your phone's files (if you said no during install) |
 | `sd` `dl` `dcim` `ss` `ms` `ds` | Jump to main storage, Downloads, Camera, Screenshots, Movies, Documents |
 | `open file.pdf` | Open a file in an Android app |
@@ -319,7 +339,7 @@ Type `tips` to search all of them. Enter puts the command on your prompt, so you
 | `ff` / `neo` | Show system info (the fetch screen / fastfetch) |
 | `disk` / `battery` | Show storage use / battery level |
 | `largefile` | The 20 biggest things in this folder |
-| `la` / `lt` | List files with details / as a tree |
+| `ls` / `la` / `lt` | List files with details (like `ls -l`) / including hidden files / as a tree |
 | `lf` | Browse files |
 | `gitsetup` | Get Git and GitHub ready: sign in, name and email, SSH key ([more](#git-and-github)) |
 | `gitcom fix the typo` | `git commit -m` without needing quotes |
