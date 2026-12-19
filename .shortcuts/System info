@@ -1,0 +1,6 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# Termux:Widget shortcut: the fetch screen.
+# Ask for the login password first, if lockon is on.
+[[ -f ~/.config/mytermux/login/passwd ]] && { bash ~/.scripts/system/login.sh || exit 1; }
+rxfetch
+read -r -p "Press Enter to close. "

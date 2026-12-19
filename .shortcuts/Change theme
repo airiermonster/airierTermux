@@ -1,0 +1,5 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# Termux:Widget shortcut: the colors, fonts and prompt menu.
+# Ask for the login password first, if lockon is on.
+[[ -f ~/.config/mytermux/login/passwd ]] && { bash ~/.scripts/system/login.sh || exit 1; }
+AIRIER_SKIP_AUTOSTART=1 exec zsh -ic chtheme

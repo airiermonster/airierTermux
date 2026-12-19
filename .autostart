@@ -25,6 +25,11 @@ if [[ -z $TMUX && ${SHLVL:-1} -le 1 ]]; then
     rxfetch
     # One line if a new airierTermux version is out (turn off: airier check off).
     command -v airier &> /dev/null && command airier notice
+    # A pointer to the cheat sheet, the first time only.
+    if [[ ! -f $HOME/.config/mytermux/tips-shown ]]; then
+      echo -e "New here? Type \e[1mtips\e[0m to search every command."
+      mkdir -p "$HOME/.config/mytermux" && touch "$HOME/.config/mytermux/tips-shown"
+    fi
   fi
   unset _airier_fetch_pid
 

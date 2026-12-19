@@ -1,0 +1,7 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# Termux:Widget shortcut: browse files with lf, starting in your phone's
+# storage if Termux can see it.
+# Ask for the login password first, if lockon is on.
+[[ -f ~/.config/mytermux/login/passwd ]] && { bash ~/.scripts/system/login.sh || exit 1; }
+if [[ -d ~/storage/shared ]]; then cd ~/storage/shared; else cd ~; fi
+exec lf

@@ -88,6 +88,7 @@ update() {
     | while read -r FILE; do [[ -e ${HOME}/${FILE} ]] && echo "${FILE}"; done \
     | tar -C "${HOME}" -czf "${BACKUP_DIR}/update-${STAMP}.tar.gz" -T - 2> /dev/null
   echo "  Saved to ${BACKUP_DIR}/update-${STAMP}.tar.gz"
+  pruneBackups
 
   STATE="$(mktemp -d)"
   for FILE in "${KEEP[@]}"; do
@@ -127,6 +128,18 @@ update() {
   rm -f "${UPDATES_FILE}"
   command -v termux-reload-settings &> /dev/null && termux-reload-settings
   echo -e "${GREEN}✓${RESET} Updated. $(version | head -n 1)"
+}
+
+# Keep the newest backups and delete older ones, so they don't fill up the
+# phone. Uninstall backups are always kept: each is the only way back.
+# Set AIRIER_KEEP_BACKUPS to keep a different number.
+pruneBackups() {
+  local KEEP_COUNT="${AIRIER_KEEP_BACKUPS:-10}" OLD
+  [[ ${KEEP_COUNT} =~ ^[0-9]+$ ]] || KEEP_COUNT=10
+  mapfile -t OLD < <(ls -1t "${BACKUP_DIR}"/update-*.tar.gz "${BACKUP_DIR}"/before-restore-*.tar.gz 2> /dev/null | tail -n +"$(( KEEP_COUNT + 1 ))")
+  (( ${#OLD[@]} )) || return 0
+  rm -f -- "${OLD[@]}"
+  echo "  Removed ${#OLD[@]} old backup(s), kept the newest ${KEEP_COUNT}"
 }
 
 # Back up the files that `restore` is about to overwrite, so a restore can be
@@ -171,6 +184,7 @@ restore() {
 
   step "Restoring $(basename "${ARCHIVE}")"
   tar -C "${HOME}" -xzf "${ARCHIVE}" || fail "Couldn't unpack ${ARCHIVE}."
+  pruneBackups
   command -v termux-reload-settings &> /dev/null && termux-reload-settings
   echo -e "${GREEN}✓${RESET} Restored. To undo this, run: airier restore $(basename "${SAVED}")"
 }

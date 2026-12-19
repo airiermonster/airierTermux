@@ -18,6 +18,35 @@ function airier {
   fi
 }
 
+# Search every airierTermux command. Enter puts the command on your prompt,
+# so you can add to it or just press Enter again to run it.
+function tips {
+  local file="$HOME/.scripts/system/tips.txt" pick
+  if ! command -v fzf > /dev/null; then
+    grep -v '^#' "$file" | awk -F'\t' '{ printf "%-24s %s\n", $1, $2 }'
+    return
+  fi
+  pick=$(grep -v '^#' "$file" | fzf \
+    --delimiter $'\t' --tabstop 24 \
+    --prompt "tips › " \
+    --header "Type to search · Enter puts it on your prompt · Esc close" \
+    --layout reverse --height 60%) || return 0
+  print -z -- "${pick%%$'\t'*}"
+}
+
+# How long a new shell takes to start (best of 5 runs).
+function zshspeed {
+  zmodload zsh/datetime
+  local i t best=0 start
+  for i in 1 2 3 4 5; do
+    start=$EPOCHREALTIME
+    AIRIER_SKIP_AUTOSTART=1 zsh -i -c exit
+    t=$(( (EPOCHREALTIME - start) * 1000 ))
+    (( best == 0 || t < best )) && best=$t
+  done
+  printf "New shell starts in %.0f ms\n" $best
+}
+
 #Config
 alias fontused="cat ~/.config/mytermux/fonts/used.log"
 alias colorused="cat ~/.config/mytermux/colorscheme/used.log"
@@ -26,7 +55,6 @@ alias zshused="cat ~/.config/mytermux/zsh/used.log"
 #System    
 alias q="exit"
 alias c="clear"
-alias sd="cd /sdcard"
 alias pf="cd $PREFIX"
 
 #Package Manager
@@ -71,17 +99,22 @@ alias spacey="~/.scripts/toys/spacey"
 #archives .deb
 alias archives="cd /data/data/com.termux/cache/apt/archives/"
 
-#Photos
-alias ss="cd /sdcard/Pictures/Screenshots/"
-
-#Movies
-alias ms="cd /sdcard/Movies"
-
-#Downloads
-alias dl="cd /sdcard/Download"
-
-#Documents
-alias ds="cd /sdcard/Documents"
+# Phone storage. These need storage access: run `storage` once to allow it.
+function _airier_cd_storage {
+  if [[ ! -r /sdcard ]] || ! ls /sdcard > /dev/null 2>&1; then
+    echo "Termux can't see your phone's files yet. Run: storage"
+    return 1
+  fi
+  [[ -d $1 ]] || { echo "There's no ${1#/sdcard/} folder on this phone."; return 1; }
+  cd "$1"
+}
+alias storage="termux-setup-storage"
+alias sd="_airier_cd_storage /sdcard"
+alias dl="_airier_cd_storage /sdcard/Download"
+alias dcim="_airier_cd_storage /sdcard/DCIM/Camera"
+alias ss="_airier_cd_storage /sdcard/Pictures/Screenshots"
+alias ms="_airier_cd_storage /sdcard/Movies"
+alias ds="_airier_cd_storage /sdcard/Documents"
 
 #Largest Files
 alias largefile="du -h -x -s -- * | sort -r -h | head -20"

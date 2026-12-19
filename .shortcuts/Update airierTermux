@@ -1,0 +1,6 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# Termux:Widget shortcut: update airierTermux, then wait so you can read it.
+# Ask for the login password first, if lockon is on.
+[[ -f ~/.config/mytermux/login/passwd ]] && { bash ~/.scripts/system/login.sh || exit 1; }
+airier update
+read -r -p "Press Enter to close. "

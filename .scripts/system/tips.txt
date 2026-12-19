@@ -1,0 +1,49 @@
+# command<TAB>what it does. Shown by `tips`. Add your own lines.
+chtheme	One menu for colors, fonts and prompt
+chcolor	Pick a color scheme with live preview
+chcolor random	Apply a random color scheme
+chfont	Pick a font, or download one of eight more
+chzsh	Pick a prompt theme with preview
+edit notes.txt	Open a file in your default editor
+cheditor	Pick your default text editor
+tips	This list
+airier update	Get the latest airierTermux
+airier restore	Undo an update from a backup
+airier sync	Save your changes to your GitHub repo
+airier check	Look for a new version now
+airier uninstall	Put Termux back to how it was
+airier version	Show the installed version
+lockon	Turn on a password screen for new sessions
+lockoff	Turn the password screen off
+storage	Let Termux see your phone's files
+sd	Go to your phone's main storage
+dl	Go to Downloads
+dcim	Go to Camera photos
+ss	Go to Screenshots
+ms	Go to Movies
+ds	Go to Documents
+open file.pdf	Open a file in an Android app
+ff	Show system info
+disk	Show storage use
+battery	Show battery level
+largefile	The 20 biggest things in this folder
+myip	Show your IP address
+zshspeed	How long a new shell takes to start
+la	List files with details
+lt	Show folders as a tree
+lf	Browse files
+gitstat	git status
+gitad	git add everything
+gitcom fix the typo	git commit -m without quotes
+gitgraph	git history as a graph
+tmux	Split the screen into panes (see README for keys)
+convi in.mp4 out.mp4	Convert a video to H.264
+pacupgupd	Update all packages
+zshconf	Edit your zsh config
+aliasconf	Edit your aliases
+termconf	Edit Termux settings and the keyboard bar
+reload	Reload Termux settings
+refresh	Reload your zsh config
+colortest	Show the current colors
+q	Close this session
+c	Clear the screen
