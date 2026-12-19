@@ -27,6 +27,8 @@ airierTermux is by Maximillian, built on [myTermux](https://github.com/mayTermux
   - [Git and GitHub](#git-and-github)
   - [Text editors](#text-editors)
   - [The keyboard bar](#the-keyboard-bar)
+  - [Text that fits your screen](#text-that-fits-your-screen)
+  - [tldr: examples for any command](#tldr-examples-for-any-command)
   - [Handy commands](#handy-commands)
   - [Home screen shortcuts](#home-screen-shortcuts)
   - [tmux: several terminals on one screen](#tmux-several-terminals-on-one-screen)
@@ -275,6 +277,30 @@ TAB  CTRL ALT   ◀     ▼    ▶   PGDN
 
 Swipe up on a key for its second one: `/` gives `\`, `-` gives `|`, HOME gives `~`, END gives `$`, and ESC shows or hides the keyboard. In editors, use CTRL with a letter: CTRL then S saves, CTRL then Z undoes. Change the keys with `termconf`.
 
+### Text that fits your screen
+
+On a phone, long help text normally wraps back to the left edge and the columns fall apart. airierTermux wraps it under its own column instead:
+
+```
+  airier sync    send changes made here
+                 to your GitHub
+```
+
+- **Help from any program is fitted**, not just ours: anything you run with `--help` or `-h`, or as `something help`, such as `gh repo --help` or `pip -h`. Lists, tables and `usage:` lines keep their shape. `df -h`, `du -h` and other commands where `-h` means "readable sizes" are left alone.
+- **Zoom in or out and it lines up again.** Pinch to change the text size right after help, `tldr` or `ff`, and the screen is redrawn for the new width. Help is re-fitted from a saved copy, so nothing runs twice. Showing or hiding the keyboard doesn't redraw anything.
+- **Fit anything else** by putting `h` in front: `h pkg list-installed`.
+- **Turn it off** for one command by piping it (`gh repo --help | less`) or putting `command` in front. Turn it off for good with `export AIRIER_FIT=0` near the top of `~/.zshrc`.
+
+### tldr: examples for any command
+
+`tldr` shows the few ways a command is really used, instead of a full manual:
+
+```
+tldr tar        tldr ffmpeg        tldr git rebase
+```
+
+It's [tealdeer](https://tealdeer-rs.github.io/tealdeer/), the fast tldr written in Rust. The pages are downloaded during install, so it works offline, and they update by themselves once a month (or now with `tldr --update`). Pages are fitted to your screen like help is.
+
 ### Handy commands
 
 Type `tips` to search all of them. Enter puts the command on your prompt, so you can add to it or press Enter again to run it.
@@ -282,6 +308,8 @@ Type `tips` to search all of them. Enter puts the command on your prompt, so you
 | Command | What it does |
 | --- | --- |
 | `tips` | Search every airierTermux command |
+| `tldr tar` | Short examples for any command ([more](#tldr-examples-for-any-command)) |
+| `h gh repo` | Fit any command's output to your screen ([more](#text-that-fits-your-screen)) |
 | `storage` | Let Termux see your phone's files (if you said no during install) |
 | `sd` `dl` `dcim` `ss` `ms` `ds` | Jump to main storage, Downloads, Camera, Screenshots, Movies, Documents |
 | `open file.pdf` | Open a file in an Android app |
@@ -401,6 +429,7 @@ It checks the Termux app, packages, your shell and plugins, the font and colors,
 | Shell and terminal | `zsh` with Oh My Zsh, `tmux`, `fzf`, `bat`, `eza`, `lf`, `inotify-tools` |
 | Editors | `fresh-editor` (default), `micro`, `tilde`, `neovim` |
 | Development | `git`, `gh` (GitHub CLI), `python`, `nodejs-lts` (with npm) |
+| Help | `tealdeer` (tldr pages) |
 | SSH | `openssh`, `mosh` |
 | Downloads and archives | `curl`, `wget`, `unzip` |
 | System info | `fastfetch`, `termux-api` |

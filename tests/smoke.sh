@@ -312,6 +312,34 @@ check "rxfetch counts packages and shows disk use" '[[ $FETCH == *"pkgs   3 (dpk
 check "rxfetch shows the phone model once" '[[ $FETCH == *"phone  Infinix X6850"* ]]'
 for s in getprop uname uptime free df dpkg-query; do rm -f "${STUBS}/${s}"; done
 
+# --- Text that fits the screen ----------------------------------------------
+
+PY=""
+for p in python3 python; do "$p" -c pass 2> /dev/null && { PY=$p; break; }; done
+for f in airier airier-backup airier-ssh gitsetup ytdl; do
+  check "$f help fits a 70-column screen" '(( $(bash "$REPO/.local/bin/$f" help 2> /dev/null | maxWidth) <= 70 ))'
+done
+check "myip help fits a 70-column screen" '(( $(bash "$REPO/.scripts/system/ip.sh" help | maxWidth) <= 70 ))'
+if [[ -n $PY ]]; then
+  FIT="$(printf '%s\n' \
+    '  airier sync      save changes you made on this phone to your GitHub repo' \
+    '- Extract all files from archive.tar.gz to the current directory, keeping owners:' \
+    'short line  stays' | FITCOLS_WIDTH=40 "$PY" -I "$REPO/.local/bin/fitcols")"
+  check "fitcols keeps lines within the width" '(( $(maxWidth <<< "$FIT") <= 40 ))'
+  check "fitcols puts a long description under a narrow name" '[[ $(sed -n 1p <<< "$FIT") == "  airier sync" && $(sed -n 2p <<< "$FIT") == "      save"* ]]'
+  check "fitcols wraps a list item under its text" '[[ $(sed -n 5p <<< "$FIT") == "  to the"* ]]'
+  WIDE="$(printf '  sync    save changes you made on this phone to your GitHub repo\n' | FITCOLS_WIDTH=40 "$PY" -I "$REPO/.local/bin/fitcols")"
+  check "fitcols wraps a description under its column" '[[ $(sed -n 2p <<< "$WIDE") == "          "[a-z]* ]]'
+  check "fitcols leaves short lines alone" '[[ $(tail -1 <<< "$FIT") == "short line  stays" ]]'
+  check "fitcols twice changes nothing" '[[ $(FITCOLS_WIDTH=40 "$PY" -I "$REPO/.local/bin/fitcols" <<< "$FIT") == "$FIT" ]]'
+  COLOR="$(printf '  \e[1mname\e[0m      a description long enough to wrap around twice here\n' | FITCOLS_WIDTH=30 "$PY" -I "$REPO/.local/bin/fitcols")"
+  check "fitcols keeps colours and measures without them" '[[ $COLOR == *$'"'"'\e[1mname\e[0m'"'"'* ]] && (( $(sed "s/\x1b\[[0-9;]*m//g" <<< "$COLOR" | maxWidth) <= 30 ))'
+  check "fitcols --save keeps the unwrapped text" 'printf "a  b\n" | "$PY" -I "$REPO/.local/bin/fitcols" --save "$HOME/fitcopy" > /dev/null && [[ $(cat "$HOME/fitcopy") == "a  b" ]]'
+fi
+check "tealdeer is in the package list" 'sed -n "/^PACKAGES=(/,/^)/p" "$REPO/helper/package.sh" | grep -qw tealdeer'
+check "the zsh setup loads fit.zsh" 'grep -q "^source \$HOME/.scripts/zsh/fit.zsh" "$REPO/.zshrc"'
+check "df -h and du -h are never re-wrapped" 'grep -q "(df|du|free|ls|sort" "$REPO/.scripts/zsh/fit.zsh"'
+
 # --- Aliases ----------------------------------------------------------------
 
 check "gitcom keeps the whole message" '[[ $(bash -c "git() { printf \"<%s>\" \"\$@\"; }; source \"$REPO/.aliases\" 2> /dev/null; gitcom fix the login") == "<commit><-m><fix the login>" ]]'

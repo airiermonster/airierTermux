@@ -3,6 +3,28 @@
 All changes airierTermux makes to the original
 [myTermux](https://github.com/mayTermux/myTermux) by xShin.
 
+## 1.5.0 (19 December 2026)
+
+### Added
+
+- Text that fits your screen. Help from any program (`--help`, `-h`,
+  `x help`) wraps under its own column instead of back to the left
+  edge, so name/description lists, bullet lists and `usage:` lines keep
+  their shape. `h <command>` does the same for anything else.
+- Zoom in or out right after help, `tldr` or `ff`, and the screen is laid
+  out again for the new width. Help is re-fitted from a saved copy, so
+  nothing runs twice; showing or hiding the keyboard doesn't redraw.
+- tldr pages by default: tealdeer, the Rust client. The pages download
+  during install (and on `airier update`), so `tldr tar` works offline,
+  and they refresh monthly. `airier doctor` checks they're there.
+- `fitcols`, the re-wrapper behind all this: `some-command | fitcols`.
+
+### Changed
+
+- Every airierTermux help screen (airier, airier backup, airier-ssh,
+  gitsetup, ytdl, myip) is rewritten to fit 60 columns, and `tips`
+  without fzf fits too.
+
 ## 1.4.2 (19 December 2026)
 
 ### Changed
