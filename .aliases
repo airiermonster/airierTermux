@@ -35,12 +35,6 @@ alias myiphotspot="~/.scripts/system/ip.sh hotspot"
 alias myipvpn="~/.scripts/system/ip.sh vpn"
 alias myipall="~/.scripts/system/ip.sh all"
 
-#Music    
-alias n="ncmpcpp"
-alias mkill="mpd --kill"
-alias m="music"
-alias ncmpcpp-compile="~/myTermux/compile/install/ncmpcpp-compile.sh"
-
 #Color Toys
 alias 256colors2="~/.scripts/toys/256colors2.pl"
 alias bloks="~/.scripts/toys/bloks"
@@ -100,13 +94,6 @@ alias listfont="magick convert -list font | grep -iE 'font:.*'"
 
 ## Configuration
 
-#mpd
-alias mpdconf="nvim ~/.config/mpd/mpd.conf"
-alias mpconf="nvim /data/data/com.termux/files/usr/etc/mpd.conf"
-
-#ncmpcpp    
-alias ncmconf="nvim ~/.config/ncmpcpp/config"
-
 #neovim
 alias nviminit="nvim ~/.config/nvim/init.lua"
 alias nvimtheme="nvim ~/.config/nvim/lua/chadrc.lua"
@@ -126,6 +113,7 @@ alias rxconf="nvim ~/.local/bin/rxfetch"
 alias neoscript="nvim ~/.config/neofetch/script.sh"
 alias fetch="bash ~/.scripts/system/fetch.sh $@"
 alias fetchconf="nvim ~/.scripts/system/fetch.sh"
+alias ff="fastfetch"
 
 alias awesomeconf="nvim ~/.config/awesomeshot/awesomeshot.conf"
 
