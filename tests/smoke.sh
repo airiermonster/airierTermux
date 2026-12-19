@@ -45,6 +45,16 @@ check "chcolor random picks a real scheme" 'bash "$COLORS" random > /dev/null &&
 bash "${HOME}/.scripts/fonts/fonts.sh" "Font A" > /dev/null
 check "chfont <name> handles spaces" '[[ $(cat "$HOME/.termux/font.ttf") == "font A" ]]'
 
+# Stand-in for the Nerd Fonts download: build a small archive on the spot.
+stub curl 'while [[ $# -gt 1 ]]; do [[ $1 == -o ]] && { OUT=$2; shift; }; shift; done
+D=$(mktemp -d); echo "hack font" > "$D/HackNerdFontMono-Regular.ttf"
+tar -cJf "$OUT" -C "$D" HackNerdFontMono-Regular.ttf'
+FONTS="${HOME}/.scripts/fonts/fonts.sh"
+check "chfont marks fonts that need downloading" 'bash "$FONTS" --preview "Hack Nerd Font Mono (download)" | grep -q "Not on your phone yet"'
+check "browsing a download entry does not download it" '! bash "$FONTS" --apply "Hack Nerd Font Mono (download)" && [[ ! -f "$HOME/.fonts/Hack Nerd Font Mono.ttf" ]]'
+bash "${FONTS}" "Hack Nerd Font Mono" > /dev/null 2>&1
+check "picking a download entry downloads and applies it" '[[ $(cat "$HOME/.termux/font.ttf") == "hack font" ]]'
+
 # --- Login screen -----------------------------------------------------------
 
 LOGIN="${HOME}/.scripts/system/login.sh"
@@ -76,6 +86,22 @@ check "cheditor remembers the command" '[[ $(cat "$HOME/.config/mytermux/editor/
 bash "${EDITOR_SH}" helix > /dev/null
 check "helix is saved as its command, hx" '[[ $(cat "$HOME/.config/mytermux/editor/used.log") == hx ]]'
 check "cheditor refuses unknown editors" '! bash "$EDITOR_SH" notepad > /dev/null'
+
+# --- Uninstall --------------------------------------------------------------
+
+UHOME="$(mktemp -d)"
+mkdir -p "${UHOME}/.config/mytermux" "${UHOME}/.oh-my-zsh"
+cp -R "${REPO}/.local" "${REPO}/.aliases" "${UHOME}/"
+echo "${REPO}" > "${UHOME}/.config/mytermux/repo.path"
+echo "my own zshrc" > "${UHOME}/.zshrc.2020.01.01-00.00.00.backup"
+echo "airier zshrc" > "${UHOME}/.zshrc"
+stub chsh 'echo "$*" > "$HOME/chsh.log"'
+HOME="${UHOME}" bash "${UHOME}/.local/bin/airier" uninstall -y > /dev/null 2>&1
+check "uninstall puts back the file from before" '[[ $(cat "$UHOME/.zshrc") == "my own zshrc" ]]'
+check "uninstall removes airierTermux files" '[[ ! -e $UHOME/.aliases && ! -e $UHOME/.oh-my-zsh ]]'
+check "uninstall switches back to bash" '[[ $(cat "$UHOME/chsh.log") == "-s bash" ]]'
+check "uninstall saves a backup first" 'ls "$UHOME"/.airier-backups/uninstall-*.tar.gz > /dev/null 2>&1'
+rm -rf "${UHOME}"
 
 # --- Aliases ----------------------------------------------------------------
 

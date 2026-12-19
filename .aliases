@@ -6,12 +6,15 @@ alias chcolor="~/.scripts/colorscheme/colors.sh"
 alias editorused="cat ~/.config/mytermux/editor/used.log"
 alias chfont="~/.scripts/fonts/fonts.sh"
 
-# After `airier update`, reopen the shell so the changes are live at once.
+# After `airier update` or `restore`, reopen the shell so the changes are
+# live at once. After `uninstall`, drop into plain bash.
 function airier {
   command airier "$@" || return
   if [[ $1 == update || $1 == restore ]]; then
     export AIRIER_SKIP_AUTOSTART=1
     exec zsh
+  elif [[ $1 == uninstall && ! -d $HOME/.oh-my-zsh ]]; then
+    exec bash -l
   fi
 }
 

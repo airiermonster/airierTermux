@@ -34,6 +34,10 @@ In the pickers, use the arrow keys or type to filter. Enter keeps the highlighte
 
 You can also skip the list: `chcolor dracula`, `chzsh simple`, `chcolor random`, `chfont random`.
 
+There are 38 color schemes, including Catppuccin (Mocha, Macchiato, Frappé, Latte), Tokyo Night (Night, Storm, Moon, Day), Rosé Pine (main, Moon, Dawn), Kanagawa (Wave, Dragon, Lotus) and Nord.
+
+`chfont` also lists eight extra Nerd Fonts marked "download": Hack, Cascadia Code, Source Code Pro, Ubuntu Mono, Victor Mono, Mononoki, 0xProto and Inconsolata. Pick one and it downloads (2–3 MB) and applies.
+
 ## Text Editors
 
 Fresh opens by default. It works like a notepad: tap to place the cursor, drag to select, menus, a file tree, and the usual Ctrl+S, Ctrl+C, Ctrl+V and Ctrl+Z. micro and Tilde are installed too, and Neovim (with NvChad) is still there for anyone who prefers it.
@@ -57,6 +61,16 @@ This pulls the latest version from this repo, re-applies the dotfiles, installs 
 Changed your mind? `airier restore` lists your backups (newest first) and puts back the one you pick. It saves your current files first, so a restore can be undone the same way.
 
 Run `airier version` to see what you have installed.
+
+When a new version is out, the first session of the day shows one line saying so. `airier check` looks right away; `airier check off` turns the reminder off.
+
+### Saving your own changes
+
+Changed an alias or a config file on your phone? `airier sync` copies your changes back into the repo, shows what changed, and after you say yes commits and pushes them to GitHub. It only copies files the repo already has, so your login password never leaves the phone. The first time, sign in to GitHub with `gh auth login` and then `gh auth setup-git`.
+
+### Uninstalling
+
+`airier uninstall` saves everything airierTermux added to `~/.airier-backups/`, removes it, puts back the files you had before installing, and switches the shell back to bash. Installed packages stay. It prints the one command that puts airierTermux back if you change your mind.
 
 ## Handy Commands
 
@@ -184,6 +198,10 @@ cd airierTermux
 
   ![nyancat_out](https://user-images.githubusercontent.com/64394320/170211265-40e42967-1aee-40ad-9a39-11e9a45139ee.png)
 
+## Changes and License
+
+airierTermux is a modified version of [myTermux](https://github.com/mayTermux/myTermux) by xShin, released under the GNU General Public License v3.0 like the original (see [LICENSE](LICENSE)). Maximillian modified it starting in December 2026. Every change is listed in [CHANGELOG.md](CHANGELOG.md) and in the git history.
+
 ## Credits
 
 - [xShin / mayTermux](https://github.com/mayTermux/myTermux) Original myTermux project this setup is based on
@@ -199,4 +217,9 @@ cd airierTermux
 
 ## Colorscheme
 
-- [catppuccin/termux](https://github.com/catppuccin/termux)
+- [catppuccin/termux](https://github.com/catppuccin/termux) Catppuccin (MIT)
+- [folke/tokyonight.nvim](https://github.com/folke/tokyonight.nvim) Tokyo Night (Apache-2.0)
+- [rose-pine/alacritty](https://github.com/rose-pine/alacritty) Rosé Pine (MIT)
+- [rebelot/kanagawa.nvim](https://github.com/rebelot/kanagawa.nvim) Kanagawa (MIT)
+- [nordtheme/alacritty](https://github.com/nordtheme/alacritty) Nord (MIT)
+- [ryanoasis/nerd-fonts](https://github.com/ryanoasis/nerd-fonts) The fonts `chfont` downloads

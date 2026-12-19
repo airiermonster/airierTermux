@@ -23,6 +23,8 @@ if [[ -z $TMUX && ${SHLVL:-1} -le 1 ]]; then
     mkdir -p "${_airier_fetch_pid%/*}"
     echo $$ > "$_airier_fetch_pid"
     rxfetch
+    # One line if a new airierTermux version is out (turn off: airier check off).
+    command -v airier &> /dev/null && command airier notice
   fi
   unset _airier_fetch_pid
 

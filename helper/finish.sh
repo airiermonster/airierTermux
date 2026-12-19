@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-MYTERMUX_VERSION="1.0.0"
+MYTERMUX_VERSION="1.1.0"
 
 function alertFinish() {
 
@@ -31,6 +31,7 @@ function saveRepoPath() {
 
   mkdir -p "${HOME}/.config/mytermux"
   pwd > "${HOME}/.config/mytermux/repo.path"
+  git rev-parse HEAD > "${HOME}/.config/mytermux/applied.commit" 2> /dev/null
 
 }
 

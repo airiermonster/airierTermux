@@ -4,6 +4,9 @@
 #
 #   airier update    pull the latest from your repo and re-apply it
 #   airier restore   undo an update: put back the files from a backup
+#   airier sync      save changes you made on this phone to your GitHub repo
+#   airier check     look for a new version (on/off: daily reminder at startup)
+#   airier uninstall put Termux back to how it was before airierTermux
 #   airier version   show the installed version
 #   airier help      show this help
 #
@@ -17,7 +20,10 @@ BOLD="\e[1m"
 RESET="\e[0m"
 
 REPO_PATH_FILE="${HOME}/.config/mytermux/repo.path"
+APPLIED_FILE="${HOME}/.config/mytermux/applied.commit"
 BACKUP_DIR="${HOME}/.airier-backups"
+UPDATES_FILE="${HOME}/.cache/airier-updates"
+NO_CHECK_FILE="${HOME}/.config/mytermux/no-update-check"
 
 # Files that hold your own choices. An update puts these back afterwards.
 KEEP=(
@@ -117,6 +123,8 @@ update() {
     pkg i -y "${MISSING[@]}"
   fi
 
+  git -C "${REPO}" rev-parse HEAD > "${APPLIED_FILE}"
+  rm -f "${UPDATES_FILE}"
   command -v termux-reload-settings &> /dev/null && termux-reload-settings
   echo -e "${GREEN}✓${RESET} Updated. $(version | head -n 1)"
 }
@@ -167,17 +175,184 @@ restore() {
   echo -e "${GREEN}✓${RESET} Restored. To undo this, run: airier restore $(basename "${SAVED}")"
 }
 
+# --- sync -------------------------------------------------------------------
+
+# Copy the dotfiles you changed on this phone back into the repo, then commit
+# and push. Only files the repo already tracks are copied, so nothing private
+# (like your login password) can end up on GitHub.
+sync() {
+  local REPO MESSAGE="" YES="" APPLIED FILE NOUN CHANGED=()
+  while [[ -n $1 ]]; do
+    case "$1" in
+      -m) MESSAGE="$2"; shift ;;
+      -y|--yes) YES=1 ;;
+      *) fail "Unknown option '$1'. Use: airier sync [-m \"message\"] [-y]" ;;
+    esac
+    shift
+  done
+  REPO="$(findRepo)" || fail "Can't find your airierTermux folder."
+  # shellcheck source=/dev/null
+  source "${REPO}/helper/dotfiles.sh"
+
+  # If the repo has commits that were never applied here, copying the phone's
+  # files over them would quietly undo them.
+  APPLIED="$(cat "${APPLIED_FILE}" 2> /dev/null)"
+  if [[ -n ${APPLIED} && ${APPLIED} != "$(git -C "${REPO}" rev-parse HEAD)" ]]; then
+    fail "Your repo folder is newer than what's applied on this phone. Run airier update first, then sync."
+  fi
+  step "Checking GitHub for changes made elsewhere"
+  if timeout 30 git -C "${REPO}" fetch --quiet 2> /dev/null \
+    && (( $(git -C "${REPO}" rev-list --count HEAD..@{u} 2> /dev/null || echo 0) > 0 )); then
+    fail "GitHub has changes this phone doesn't have yet. Run airier update first, then sync."
+  fi
+
+  step "Looking for files you changed"
+  while read -r FILE; do
+    [[ ${FILE} == .config/mytermux/login/* ]] && continue
+    if [[ -f ${HOME}/${FILE} ]] && ! cmp -s "${HOME}/${FILE}" "${REPO}/${FILE}"; then
+      cp -f "${HOME}/${FILE}" "${REPO}/${FILE}"
+      CHANGED+=("${FILE}")
+    fi
+  done < <(cd "${REPO}" && git ls-files -- "${DOTFILES[@]}" .oh-my-zsh/custom/themes)
+
+  if (( ${#CHANGED[@]} == 0 )); then
+    echo -e "${GREEN}✓${RESET} Nothing to sync. Your repo already matches this phone."
+    return 0
+  fi
+  git -C "${REPO}" --no-pager diff --stat -- "${CHANGED[@]}"
+
+  if [[ -z ${YES} ]]; then
+    read -r -p "Commit and push these ${#CHANGED[@]} files to GitHub? [y/N] " REPLY
+    if [[ ! ${REPLY} =~ ^[Yy] ]]; then
+      git -C "${REPO}" checkout -- "${CHANGED[@]}"
+      echo "Nothing pushed. Your repo folder is as it was."
+      return 0
+    fi
+  fi
+  [[ -n ${MESSAGE} ]] || MESSAGE="Sync from phone ($(date +%Y-%m-%d))"
+
+  git -C "${REPO}" add -- "${CHANGED[@]}"
+  git -C "${REPO}" commit -q -m "${MESSAGE}" \
+    || fail "Couldn't commit. Set your name first: git config --global user.name \"Your Name\""
+  git -C "${REPO}" rev-parse HEAD > "${APPLIED_FILE}"
+  step "Pushing to GitHub"
+  if ! git -C "${REPO}" push -q; then
+    fail "Committed, but the push failed. Sign in with: gh auth login && gh auth setup-git
+  then run: git -C ${REPO} push"
+  fi
+  (( ${#CHANGED[@]} == 1 )) && NOUN=file || NOUN=files
+  echo -e "${GREEN}✓${RESET} Synced ${#CHANGED[@]} ${NOUN}: ${MESSAGE}"
+}
+
+# --- update check -----------------------------------------------------------
+
+# airier check          ask GitHub now and say what it found
+# airier check --quiet  the same, silently (startup runs this once a day)
+# airier check on|off   turn the startup reminder on or off
+# airier notice         print the reminder line, if there is an update
+check() {
+  local REPO COUNT
+  case "$1" in
+    off) mkdir -p "${NO_CHECK_FILE%/*}"; touch "${NO_CHECK_FILE}"; rm -f "${UPDATES_FILE}"
+         echo "Update reminders off. Turn them back on with: airier check on"; return 0 ;;
+    on)  rm -f "${NO_CHECK_FILE}"; echo "Update reminders on."; return 0 ;;
+  esac
+  REPO="$(findRepo)" || return 1
+  mkdir -p "${UPDATES_FILE%/*}"
+  if ! timeout 30 git -C "${REPO}" fetch --quiet 2> /dev/null; then
+    [[ $1 == --quiet ]] || echo "Couldn't reach GitHub. Try again when you're online."
+    return 1
+  fi
+  COUNT="$(git -C "${REPO}" rev-list --count HEAD..@{u} 2> /dev/null || echo 0)"
+  echo "${COUNT}" > "${UPDATES_FILE}"
+  [[ $1 == --quiet ]] && return 0
+  if (( COUNT > 0 )); then
+    echo -e "${YELLOW}${COUNT} new change(s) available.${RESET} Run: airier update"
+  else
+    echo -e "${GREEN}✓${RESET} You're on the latest version."
+  fi
+}
+
+notice() {
+  [[ -f ${NO_CHECK_FILE} ]] && return 0
+  local COUNT
+  COUNT="$(cat "${UPDATES_FILE}" 2> /dev/null)"
+  if [[ ${COUNT} =~ ^[0-9]+$ ]] && (( COUNT > 0 )); then
+    echo -e "${YELLOW}↑${RESET} airierTermux has an update. Run: airier update"
+  fi
+  # Ask GitHub again in the background at most once a day.
+  if [[ -z $(find "${UPDATES_FILE}" -mmin -1440 2> /dev/null) ]]; then
+    ( "$0" check --quiet &> /dev/null & )
+  fi
+}
+
+# --- uninstall --------------------------------------------------------------
+
+uninstall() {
+  local REPO YES="" STAMP ITEM OLDEST
+  [[ $1 == -y || $1 == --yes ]] && YES=1
+  REPO="$(findRepo)" || fail "Can't find your airierTermux folder, so I can't tell which files are mine."
+  # shellcheck source=/dev/null
+  source "${REPO}/helper/dotfiles.sh"
+
+  echo -e "${BOLD}This puts Termux back to how it was before airierTermux:${RESET}
+  • saves everything airierTermux added to ~/.airier-backups first
+  • removes: ${BACKUP_DOTFILES[*]}
+  • puts back your own versions of them, if the installer saved any
+  • switches the shell back to bash and restores the Termux welcome message
+  Installed packages and the ${REPO##*/} folder stay; remove them yourself if you like."
+  if [[ -z ${YES} ]]; then
+    read -r -p "Uninstall airierTermux? [y/N] " REPLY
+    [[ ${REPLY} =~ ^[Yy] ]] || { echo "Nothing changed."; return 0; }
+  fi
+
+  STAMP="$(date +%Y%m%d-%H%M%S)"
+  mkdir -p "${BACKUP_DIR}"
+  step "Saving the current setup"
+  ( cd "${HOME}" && for ITEM in "${BACKUP_DOTFILES[@]}"; do [[ -e ${ITEM} ]] && echo "${ITEM}"; done ) \
+    | tar -C "${HOME}" -czf "${BACKUP_DIR}/uninstall-${STAMP}.tar.gz" -T - 2> /dev/null \
+    || fail "Couldn't save the current setup, so nothing was removed."
+  echo "  Saved to ${BACKUP_DIR}/uninstall-${STAMP}.tar.gz"
+
+  step "Removing airierTermux files and putting yours back"
+  for ITEM in "${BACKUP_DOTFILES[@]}"; do
+    rm -rf "${HOME:?}/${ITEM}"
+    # The oldest backup is the one from before the first install.
+    OLDEST="$(ls -1d "${HOME}/${ITEM}".*.backup 2> /dev/null | sort | head -n 1)"
+    if [[ -n ${OLDEST} ]]; then
+      mv "${OLDEST}" "${HOME}/${ITEM}"
+      echo "  restored ${ITEM}"
+    fi
+  done
+
+  step "Switching back to bash"
+  command -v chsh &> /dev/null && chsh -s bash
+  if [[ -f ${HOME}/motd/motd.backup && -n ${PREFIX} ]]; then
+    mv "${HOME}/motd/motd.backup" "${PREFIX}/etc/motd"
+    rmdir "${HOME}/motd" 2> /dev/null
+  fi
+  command -v termux-reload-settings &> /dev/null && termux-reload-settings
+
+  echo -e "${GREEN}✓${RESET} airierTermux is uninstalled. Open a new session to start in bash.
+  Changed your mind? Put it all back with:
+    tar -C ~ -xzf ${BACKUP_DIR}/uninstall-${STAMP}.tar.gz && chsh -s zsh"
+}
+
 main() {
   case "$1" in
     update)  shift; update "$@" ;;
     restore) shift; restore "$@" ;;
+    sync)    shift; sync "$@" ;;
+    check)   shift; check "$@" ;;
+    notice)  notice ;;
+    uninstall) shift; uninstall "$@" ;;
     version) version ;;
     ""|help|-h|--help)
-      sed -n '3,11p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '3,14p' "$0" | sed 's/^# \{0,1\}//'
       ;;
     *)
       echo -e "${YELLOW}Unknown command '$1'.${RESET}"
-      sed -n '3,11p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '3,14p' "$0" | sed 's/^# \{0,1\}//'
       return 1
       ;;
   esac
