@@ -25,9 +25,14 @@ reload() {
 
 # Copy a scheme into place. The copy is synchronous so the last one picked
 # always wins; the reload can run in the background while browsing.
+# Swap the file in one step, so Termux never reads half of it.
+install_colors() {  # install_colors <file>
+  cp -f "$1" "${TARGET}.new" && mv -f "${TARGET}.new" "${TARGET}"
+}
+
 apply() {
   [ -f "${SCHEMES_DIR}/$1.colors" ] || return 1
-  cp -f "${SCHEMES_DIR}/$1.colors" "${TARGET}" && reload "$2"
+  install_colors "${SCHEMES_DIR}/$1.colors" && reload "$2"
 }
 
 save() {
@@ -94,7 +99,7 @@ if [ -n "${CHOICE}" ]; then
   save "${CHOICE}"
   echo -e "Color scheme: \e[32m${CHOICE}\e[0m"
 else
-  cp -f "${ORIGINAL}" "${TARGET}" 2> /dev/null
+  [[ -s ${ORIGINAL} ]] && install_colors "${ORIGINAL}"
   reload
   echo "Kept: ${CURRENT:-previous scheme}"
 fi

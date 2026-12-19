@@ -16,6 +16,7 @@ TARGET="${HOME}/.termux/font.ttf"
 USED_LOG="${HOME}/.config/mytermux/fonts/used.log"
 SELF="$(realpath "$0")"
 DOWNLOAD_TAG=" (download)"
+PENDING="${TMPDIR:-/tmp}/chfont.pending"
 NERD_FONTS="https://github.com/ryanoasis/nerd-fonts/releases/download/v3.5.1"
 
 # Name in chfont | Nerd Fonts archive | file in the archive | size
@@ -65,12 +66,31 @@ reload() {
   fi
 }
 
+# Swap the font in one step. Termux reads font.ttf as soon as it's told to
+# reload, and copying over the file in place could hand it half a font,
+# which closes the app.
+install_font() {  # install_font <file>
+  cp -f "$1" "${TARGET}.new" && mv -f "${TARGET}.new" "${TARGET}"
+}
+
 apply() {
   if [ ! -f "${FONTS_DIR}/$1.ttf" ]; then
     [[ $2 == async ]] && return 1  # no downloads while browsing
     download "$1" || return
   fi
-  cp -f "${FONTS_DIR}/$1.ttf" "${TARGET}" && reload "$2"
+  install_font "${FONTS_DIR}/$1.ttf" && reload "$2"
+}
+
+# While browsing, wait until you've stayed on a font for a moment before
+# switching to it. Holding the arrow key would otherwise ask Termux to load
+# a dozen fonts a second.
+browse() {  # browse <name>
+  echo "$1" > "${PENDING}"
+  (
+    sleep 0.4
+    [[ $(cat "${PENDING}" 2> /dev/null) == "$1" ]] && apply "$1" sync
+  ) < /dev/null &> /dev/null &
+  disown
 }
 
 save() {
@@ -109,7 +129,7 @@ preview() {
 }
 
 case "$1" in
-  --apply)   apply "$2" async; exit ;;
+  --apply)   browse "$2"; exit ;;
   --preview) preview "$2"; exit ;;
   random)    set -- "$(installed | shuf -n 1)" ;;
 esac
@@ -133,6 +153,7 @@ if ! command -v fzf &> /dev/null; then
 fi
 
 ORIGINAL="$(mktemp)"
+rm -f "${PENDING}"
 cp -f "${TARGET}" "${ORIGINAL}" 2> /dev/null
 CURRENT="$(sed 's/\.ttf$//' "${USED_LOG}" 2> /dev/null)"
 START="$(list | grep -nxF -- "${CURRENT}" | cut -d: -f1)"
@@ -146,12 +167,17 @@ CHOICE="$(list | fzf \
   --preview "'${SELF}' --preview {}" \
   --preview-window down,8,border-top)"
 
+# Stop any switch still waiting, so it can't land after the choice below.
+echo "" > "${PENDING}"
+sleep 0.5
+rm -f "${PENDING}"
+
 CHOICE="${CHOICE%"${DOWNLOAD_TAG}"}"
 if [ -n "${CHOICE}" ] && apply "${CHOICE}"; then
   save "${CHOICE}"
   echo -e "Font: \e[32m${CHOICE}\e[0m"
 else
-  cp -f "${ORIGINAL}" "${TARGET}" 2> /dev/null
+  [[ -s ${ORIGINAL} ]] && install_font "${ORIGINAL}"
   reload
   echo "Kept: ${CURRENT:-previous font}"
 fi
