@@ -3,6 +3,25 @@
 All changes airierTermux makes to the original
 [myTermux](https://github.com/mayTermux/myTermux) by xShin.
 
+## 1.4.2 (19 December 2026)
+
+### Changed
+
+- A cleaner keyboard bar: two rows of seven big keys (ESC / - HOME ▲ END
+  PGUP, then TAB CTRL ALT ◀ ▼ ▶ PGDN) instead of three crowded rows of
+  nine. Extras are a swipe up: `\` `|` `~` `$`, and ESC shows or hides the
+  keyboard. The server keys (`chkeys`) use the same two rows.
+- `ff` (fastfetch) fits a phone held upright: short labels, plain numbers
+  instead of bars, no kernel line, an airierTermux title (Termux has no
+  user name to show), and the IP without `/24`.
+- `airier update` is quieter: one "Already up to date" instead of two,
+  and lines that don't wrap.
+
+### Fixed
+
+- rxfetch showed disk use as raw numbers: Termux's `df` ignores `-h`
+  with `-P`. It now reads kilobytes and shows `25G / 227G (12%)`.
+
 ## 1.4.1 (19 December 2026)
 
 Fixes for problems found installing on a phone.

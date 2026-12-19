@@ -224,7 +224,7 @@ If you give the key a passphrase, you type it once and it's remembered until Ter
 
 **Never lose your work:** answer yes to tmux in `hostadd` (or connect with `sshmux home`), and you land in a tmux session on the server. If the connection drops, connect again and you're back exactly where you were. The server needs tmux; without it you just get a normal session.
 
-**A keyboard bar for servers:** `chkeys` swaps the keyboard bar to server keys: ^C, ^D, ^R, ^Z, ^A (start of line, or the screen prefix), CLR (clear) and TMUX (tmux's Ctrl+b) on top, and `|` `~` `-` `/` `*` `>` on the bottom row (swipe up for `&` `` ` `` `_` `\` `#` `<`). Run `chkeys` again to get the editing keys back. Updates keep your choice.
+**A keyboard bar for servers:** `chkeys` swaps the top row to server keys: ^C (stop), ^R (search history), TMUX (tmux's Ctrl+b) and CLR (clear). Swipe up on them for ^D, ^Z, ^A and `~`, and on the arrows for HOME, END, PGUP and PGDN. Run `chkeys` again to get the standard keys back. Updates keep your choice.
 
 **Log in to the phone from your PC:**
 
@@ -266,15 +266,14 @@ Want another one? `cheditor` lists ten editors with a short description of each:
 
 ### The keyboard bar
 
-The extra keys above the keyboard have three rows:
+Two rows of seven big keys above the keyboard, the ones you need in a terminal:
 
-| Row | Keys |
-| --- | --- |
-| Top | **SAVE, UNDO, CUT, COPY, PASTE, FIND, ALL, PGUP, PGDN**: one-tap editing. Swipe up on SAVE for redo, and on PASTE to paste from the Android clipboard |
-| Middle | ESC, CTRL, ALT, TAB, keyboard/drawer, HOME, ▲, END, F1 (swipe up for DELETE) |
-| Bottom | `{}` `()` `[]` `$` `\` `/` ◀, ▼, ▶ |
+```
+ESC   /    -   HOME   ▲   END  PGUP
+TAB  CTRL ALT   ◀     ▼    ▶   PGDN
+```
 
-Every row has nine keys, so the columns line up. The arrows are drawn as ▲ ◀ ▼ ▶ because some phones' fonts show the usual arrow characters wrongly. In the shell, COPY sends Ctrl+C, which stops a running command. Change the keys with `termconf`.
+Swipe up on a key for its second one: `/` gives `\`, `-` gives `|`, HOME gives `~`, END gives `$`, and ESC shows or hides the keyboard. In editors, use CTRL with a letter: CTRL then S saves, CTRL then Z undoes. Change the keys with `termconf`.
 
 ### Handy commands
 

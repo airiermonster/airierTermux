@@ -279,7 +279,8 @@ keyCounts() {
     print n
   }' | sort -u | xargs
 }
-check "every keyboard row has nine keys" '[[ $(keyCounts "$REPO/.config/mytermux/keys/edit.keys" "$REPO/.config/mytermux/keys/ssh.keys") == 9 ]]'
+check "every keyboard row has seven keys" '[[ $(keyCounts "$REPO/.config/mytermux/keys/edit.keys" "$REPO/.config/mytermux/keys/ssh.keys") == 7 ]]'
+check "the keyboard bar has two rows" '[[ $(grep -c "^    \[" "$REPO/.config/mytermux/keys/edit.keys") == 2 && $(grep -c "^    \[" "$REPO/.config/mytermux/keys/ssh.keys") == 2 ]]'
 check "the old layout really was uneven (the test can tell)" '[[ $(git -C "$REPO" show 1e9963e:.config/mytermux/keys/edit.keys | keyCounts -) == "8 9" ]]'
 check "the arrow keys use symbols every phone font has" '! grep -qE "[\x27](UP|DOWN|LEFT|RIGHT)[\x27]" "$REPO/.config/mytermux/keys/edit.keys" "$REPO/.config/mytermux/keys/ssh.keys" "$REPO/.termux/termux.properties"'
 check "the editing keys match termux.properties" 'grep -qF "$(sed -n 2p "$REPO/.config/mytermux/keys/edit.keys")" "$REPO/.termux/termux.properties"'
@@ -302,7 +303,8 @@ stub getprop 'case $1 in ro.product.board) echo Infinix-X6850 ;; ro.com.google.c
 stub uname '[[ $1 == -r ]] && echo 6.12.58-android16-6-g59d87130986d-ab15472332-4k || echo Android'
 stub uptime 'echo "up 1 day, 8 hours, 27 minutes"'
 stub free 'echo "      total used"; echo "Mem:   8050 5658"'
-stub df 'echo "Filesystem Size Used Avail Use% Mounted on"; echo "/dev/block/dm-50 110G 38G 72G 35% /data"'
+# Like Termux's df: kilobytes, whatever -h says.
+stub df 'echo "Filesystem 1K-blocks Used Available Use% Mounted on"; echo "/dev/block/dm-50 115343360 39845888 75497472 35% /data"'
 stub dpkg-query 'for i in 1 2 3; do echo .; done'
 FETCH="$(COLUMNS=53 SHELL=/bin/zsh bash "${REPO}/.local/bin/rxfetch" | sed 's/\x1b\[[0-9;]*m//g')"
 check "rxfetch fits a 53-column screen" '(( $(maxWidth <<< "$FETCH") <= 53 ))'
