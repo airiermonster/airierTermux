@@ -227,8 +227,8 @@ main() {
     ""|--no-password) create "$@" ;;
     list|ls)          list ;;
     restore)          shift; restore "$@" ;;
-    help|-h|--help)   sed -n '3,/^[^#]/s/^# \{0,1\}//p' "$0" | { fitcols 2> /dev/null || cat; } ;;
-    *) echo -e "${YELLOW}Unknown option '$1'.${RESET}"; sed -n '3,/^[^#]/s/^# \{0,1\}//p' "$0" | { fitcols 2> /dev/null || cat; }; return 1 ;;
+    help|-h|--help)   sed -n '3,/^[^#]/s/^# \{0,1\}//p' "$0" | { [[ -t 1 ]] && fitcols 2> /dev/null || cat; } ;;
+    *) echo -e "${YELLOW}Unknown option '$1'.${RESET}"; sed -n '3,/^[^#]/s/^# \{0,1\}//p' "$0" | { [[ -t 1 ]] && fitcols 2> /dev/null || cat; }; return 1 ;;
   esac
 }
 

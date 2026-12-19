@@ -85,6 +85,6 @@ case "$1" in
   hotspot)            show hotspot ;;
   vpn)                show vpn ;;
   public)             public ;;
-  -h|--help|help)     sed -n '3,/^[^#]/s/^# \{0,1\}//p' "$0" | { fitcols 2> /dev/null || cat; } ;;
+  -h|--help|help)     sed -n '3,/^[^#]/s/^# \{0,1\}//p' "$0" | { [[ -t 1 ]] && fitcols 2> /dev/null || cat; } ;;
   *)                  echo "Unknown option '$1'. Use: myip, myip wifi, mobile, hotspot, vpn or public"; exit 1 ;;
 esac

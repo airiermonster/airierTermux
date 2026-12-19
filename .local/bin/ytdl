@@ -61,7 +61,7 @@ download() {  # download <needs-ffmpeg yes|no> <yt-dlp options...> -- <link>
   return "${STATUS}"
 }
 
-help() { sed -n '3,/^[^#]/s/^# \{0,1\}//p' "$0" | { fitcols 2> /dev/null || cat; }; }
+help() { sed -n '3,/^[^#]/s/^# \{0,1\}//p' "$0" | { [[ -t 1 ]] && fitcols 2> /dev/null || cat; }; }
 
 LINK="$2"
 needLink() { [[ -n ${LINK} ]] || { echo "Give a link: ytdl $1 <link>"; exit 1; }; }
