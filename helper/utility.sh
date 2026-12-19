@@ -2,7 +2,7 @@
 
 function utility() {
 
-  cp ~/.fonts/JetBrains\ Mono\ Medium\ Nerd\ Font\ Complete.ttf $PREFIX/share/fonts/TTF/ 2> /dev/null
+  cp ~/.fonts/JetBrains\ Mono\ Medium\ Nerd\ Font\ Mono.ttf $PREFIX/share/fonts/TTF/ 2> /dev/null
   
   chsh -s zsh
 
