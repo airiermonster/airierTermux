@@ -29,6 +29,7 @@ source $HOME/.config/lf/icons
 
 source $HOME/.aliases
 source $HOME/.scripts/zsh/theme.zsh
+source $HOME/.scripts/editor/editor.zsh
 
 # Skip the startup fetch when chzsh reopens the shell to switch themes.
 if [[ -n $AIRIER_SKIP_AUTOSTART ]]; then

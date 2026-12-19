@@ -3,6 +3,7 @@ alias preview="fzf --preview='bat --color=always --style=numbers --theme OneHalf
 
 #Change
 alias chcolor="~/.scripts/colorscheme/colors.sh"
+alias editorused="cat ~/.config/mytermux/editor/used.log"
 alias chfont="~/.scripts/fonts/fonts.sh"
 
 # After `airier update`, reopen the shell so the changes are live at once.
@@ -115,17 +116,17 @@ alias nvimhighlight="nvim ~/.config/nvim/lua/hightlights.lua"
 alias nvimcore="nvim ~/.config/nvim/lua/core/init.lua"
 
 #zsh
-alias zshconf="nvim ~/.zshrc"
+alias zshconf="edit ~/.zshrc"
 
 #neofetch    
-alias neoconf="nvim ~/.config/neofetch/config.conf"
-alias rxconf="nvim ~/.local/bin/rxfetch"
-alias neoscript="nvim ~/.config/neofetch/script.sh"
+alias neoconf="edit ~/.config/neofetch/config.conf"
+alias rxconf="edit ~/.local/bin/rxfetch"
+alias neoscript="edit ~/.config/neofetch/script.sh"
 alias fetch="bash ~/.scripts/system/fetch.sh"
-alias fetchconf="nvim ~/.scripts/system/fetch.sh"
+alias fetchconf="edit ~/.scripts/system/fetch.sh"
 alias ff="fastfetch"
 
-alias awesomeconf="nvim ~/.config/awesomeshot/awesomeshot.conf"
+alias awesomeconf="edit ~/.config/awesomeshot/awesomeshot.conf"
 
 #git
 alias gitgraph="git log --all --decorate --oneline --graph"
@@ -136,8 +137,8 @@ alias gitad="git add"
 function gitcom { git commit -m "$*"; }
 
 #Web Server (Require install LAMP on Termux) https://github.com/xshin404/lampTermux
-alias apaconf="nvim $PREFIX/etc/apache2/httpd.conf"
-alias phpmyadminconf="nvim $PREFIX/etc/phpmyadmin/config.inc.php"
+alias apaconf="edit $PREFIX/etc/apache2/httpd.conf"
+alias phpmyadminconf="edit $PREFIX/etc/phpmyadmin/config.inc.php"
 
 #Refresh
 alias refresh="source $HOME/.zshrc"
@@ -146,30 +147,30 @@ alias refresh="source $HOME/.zshrc"
 alias unsource="exec $SHELL -l"
 
 #PID Login
-alias loginconf="nvim ~/.scripts/system/login.sh"
+alias loginconf="edit ~/.scripts/system/login.sh"
 alias lockon="bash ~/.scripts/system/login.sh --set"
 alias lockoff="bash ~/.scripts/system/login.sh --off"
 
 #MyIP
-alias myipconf="nvim ~/.scripts/ip.sh"
+alias myipconf="edit ~/.scripts/ip.sh"
 
 #termux-reload
 alias reload="termux-reload-settings"
 
 #termux-setting
-alias termconf="nvim ~/.termux/termux.properties"
+alias termconf="edit ~/.termux/termux.properties"
 
 #termux-permission
 alias termper="termux-setup-storage"
 
-alias aliasconf="nvim ~/.aliases"
-alias startconf="nvim ~/.autostart"
+alias aliasconf="edit ~/.aliases"
+alias startconf="edit ~/.autostart"
 
 alias repocek="node ~/.scripts/js/repochecker.js"
 
-alias schemeconf="nvim ~/.scripts/colorscheme/colors.sh"
-alias fontsconf="nvim ~/.scripts/fonts/fonts.sh"
-alias zshthemeconf="nvim ~/.scripts/zsh/theme.zsh"
+alias schemeconf="edit ~/.scripts/colorscheme/colors.sh"
+alias fontsconf="edit ~/.scripts/fonts/fonts.sh"
+alias zshthemeconf="edit ~/.scripts/zsh/theme.zsh"
 
 # Termux:API
 alias scan="termux-media-scan"

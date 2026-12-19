@@ -13,7 +13,7 @@ The installer sets up zsh with oh-my-zsh, Neovim (NvChad), tmux, the `lf` file m
 | Purpose | Packages |
 | --- | --- |
 | Shell & terminal | `zsh` `tmux` `fzf` `bat` `eza` `lf` `inotify-tools` |
-| Editor | `neovim` |
+| Editors | `fresh-editor` (default) `micro` `tilde` `neovim` |
 | Development | `git` `gh` (GitHub CLI) `python` `nodejs-lts` (with npm) `openssh` |
 | Downloads & archives | `curl` `wget` `unzip` |
 | System info | `fastfetch` `neofetch` `termux-api` |
@@ -33,6 +33,18 @@ Every change applies straight away. You never need to restart Termux.
 In the pickers, use the arrow keys or type to filter. Enter keeps the highlighted choice and Esc puts back the one you started with.
 
 You can also skip the list: `chcolor dracula`, `chzsh simple`, `chcolor random`, `chfont random`.
+
+## Text Editors
+
+Fresh opens by default. It works like a notepad: tap to place the cursor, drag to select, menus, a file tree, and the usual Ctrl+S, Ctrl+C, Ctrl+V and Ctrl+Z. micro and Tilde are installed too, and Neovim (with NvChad) is still there for anyone who prefers it.
+
+```bash
+edit notes.txt
+```
+
+`edit` opens your default editor. So do git commit messages and every config shortcut (`zshconf`, `aliasconf`, `termconf` and the rest).
+
+Run `cheditor` to pick a different default from a list. It also offers ne, dte, Helix, Vim, Emacs and nano, and installs the one you pick if it isn't installed yet. `cheditor micro` switches directly.
 
 ## Updating
 

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 
 PACKAGES=(
-  awesomeshot bat curl eza fastfetch fzf gh git
-  imagemagick inotify-tools lf neofetch neovim
-  nodejs-lts openssh python termux-api tmux
+  awesomeshot bat curl eza fastfetch fresh-editor fzf gh git
+  imagemagick inotify-tools lf micro neofetch neovim
+  nodejs-lts openssh python termux-api tilde tmux
   unzip wget zsh
 )
 

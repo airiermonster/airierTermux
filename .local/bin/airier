@@ -6,8 +6,8 @@
 #   airier version   show the installed version
 #   airier help      show this help
 #
-# An update keeps your choices: color scheme, font, prompt theme and login
-# password. Every file it replaces is saved first in ~/.airier-backups/.
+# An update keeps your choices: color scheme, font, prompt theme, editor and
+# login password. Every file it replaces is saved first in ~/.airier-backups/.
 
 GREEN="\e[92m"
 YELLOW="\e[93m"
@@ -25,6 +25,7 @@ KEEP=(
   .config/mytermux/colorscheme/used.log
   .config/mytermux/fonts/used.log
   .config/mytermux/zsh/used.log
+  .config/mytermux/editor/used.log
   .config/mytermux/login/passwd
 )
 
@@ -97,7 +98,7 @@ update() {
   mkdir -p "${HOME}/.oh-my-zsh/custom/themes"
   cp -f "${REPO}"/.oh-my-zsh/custom/themes/*.zsh-theme "${HOME}/.oh-my-zsh/custom/themes/"
 
-  step "Putting back your colors, font, prompt and password"
+  step "Putting back your colors, font, prompt, editor and password"
   ( cd "${STATE}" && find . -type f ) | while read -r FILE; do
     cp -f "${STATE}/${FILE}" "${HOME}/${FILE}"
   done
