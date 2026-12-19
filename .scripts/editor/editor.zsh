@@ -6,27 +6,31 @@
 # $EDITOR and $VISUAL follow the choice too, so git and other tools use it.
 
 # The chosen editor if it's installed, otherwise the first one that is.
-_airier_editor() {
+# Sets REPLY instead of printing, so startup doesn't spawn a subshell.
+_airier_pick_editor() {
   local chosen candidate log="$HOME/.config/mytermux/editor/used.log"
   [[ -r $log ]] && chosen=$(<"$log")
   for candidate in $chosen fresh micro tilde nvim nano; do
     if (( $+commands[$candidate] )); then
-      print -r -- $candidate
+      REPLY=$candidate
       return
     fi
   done
-  print -r -- nano
+  REPLY=nano
 }
 
-export EDITOR=$(_airier_editor)
-export VISUAL=$EDITOR
+_airier_editor() { _airier_pick_editor; print -r -- $REPLY }
+
+_airier_pick_editor
+export EDITOR=$REPLY VISUAL=$REPLY
 
 edit() {
-  "$(_airier_editor)" "$@"
+  _airier_pick_editor
+  "$REPLY" "$@"
 }
 
 cheditor() {
   "$HOME/.scripts/editor/editor.sh" "$@" || return
-  export EDITOR=$(_airier_editor)
-  export VISUAL=$EDITOR
+  _airier_pick_editor
+  export EDITOR=$REPLY VISUAL=$REPLY
 }
