@@ -83,8 +83,11 @@ function getMemoryUsage() {
 
 function getDiskUsage() {
   # The partition Termux lives on. Android 16 hides most other mounts, so
-  # grepping df's full list finds nothing there.
-  storage="$(df -hP "${HOME}" 2> /dev/null | awk 'NR == 2 { print $3 " / " $2 " (" $5 ")" }')"
+  # grepping df's full list finds nothing there. Ask for kilobytes (-k):
+  # Termux's df ignores -h when given -P and counts 512-byte blocks. Read
+  # the fields from the end, in case a long device name wraps the line.
+  storage="$(df -kP "${HOME}" 2> /dev/null | tail -n 1 | awk '$(NF-4) ~ /^[0-9]+$/ {
+    printf "%.0fG / %.0fG (%s)", $(NF-3) / 1048576, $(NF-4) / 1048576, $(NF-1) }')"
   [[ -n ${storage} ]] || storage="Unknown"
 }
 

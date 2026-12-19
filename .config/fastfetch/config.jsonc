@@ -1,33 +1,36 @@
-// airierTermux look for fastfetch. Run it with: neo (or fastfetch)
+// airierTermux look for fastfetch. Run it with: ff, neo or fastfetch
 // Edit with: neoconf. Colours follow your colour scheme (chcolor).
 // Every option: https://github.com/fastfetch-cli/fastfetch/wiki/Configuration
+//
+// Made to fit a phone held upright (about 70 columns): a small logo, short
+// labels, and short values with numbers instead of bars.
 {
     "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
     "logo": {
         "type": "small",
-        "padding": { "top": 1, "right": 3 }
+        "padding": { "top": 1, "right": 2 }
     },
     "display": {
-        "separator": "  ",
+        "separator": " ",
         "color": { "keys": "blue", "title": "magenta" },
-        "key": { "width": 10 },
-        "bar": { "width": 10, "char": { "elapsed": "■", "total": "·" } },
-        "percent": { "type": 3 }
+        "key": { "width": 9 },
+        "percent": { "type": 1 }
     },
     "modules": [
-        "title",
-        { "type": "custom", "format": "{#90}────────────────────────" },
-        { "type": "host",     "key": "phone" },
-        { "type": "os",       "key": "android" },
-        { "type": "kernel",   "key": "kernel" },
+        // Termux has no user name to show, so the title is the project's.
+        { "type": "custom", "format": "{#1;35}airier{#1;36}Termux" },
+        { "type": "custom", "format": "{#90}──────────────────────" },
+        { "type": "host",     "key": "phone",   "format": "{name}" },
+        { "type": "os",       "key": "android", "format": "{name} {version}" },
+        { "type": "cpu",      "key": "cpu",     "format": "{name} ({cores-logical})" },
+        { "type": "memory",   "key": "ram",     "format": "{used} / {total} ({percentage})" },
+        { "type": "disk",     "key": "storage", "folders": "/data",
+          "format": "{size-used} / {size-total} ({size-percentage})" },
+        { "type": "battery",  "key": "battery", "format": "{capacity} {status}" },
+        { "type": "packages", "key": "pkgs" },
+        { "type": "shell",    "key": "shell",   "format": "{pretty-name} {version}" },
         { "type": "uptime",   "key": "uptime" },
-        { "type": "packages", "key": "packages" },
-        { "type": "shell",    "key": "shell" },
-        { "type": "cpu",      "key": "cpu", "format": "{name} ({cores-logical})" },
-        { "type": "memory",   "key": "memory" },
-        { "type": "disk",     "key": "storage", "folders": "/data" },
-        { "type": "battery",  "key": "battery" },
-        { "type": "localip",  "key": "ip", "format": "{ipv4} ({ifname})" },
+        { "type": "localip",  "key": "ip",      "showPrefixLen": false, "format": "{ipv4} ({ifname})" },
         "break",
         { "type": "colors", "symbol": "circle" }
     ]
