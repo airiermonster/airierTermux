@@ -10,6 +10,8 @@ tips	This list
 tldr tar	Short examples for any command
 h gh repo	Fit any output to the screen
 lanscan	List the devices on your Wi-Fi (needs nmap)
+ports	What is listening on this phone
+airier root on	Use root on a rooted phone (ip, arp, sudo)
 airier update	Get the latest airierTermux
 airier restore	Undo an update from a backup
 airier sync	Save your changes to your GitHub repo

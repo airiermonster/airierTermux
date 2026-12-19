@@ -10,6 +10,7 @@
 #   airier doctor      check that everything works
 #   airier doctor --fix  repair what it can
 #   airier backup      save all of Termux to phone storage
+#   airier root on     use root, on a rooted phone (off: stop)
 #   airier uninstall   put Termux back to how it was before
 #   airier version     show the installed version
 #
@@ -27,6 +28,8 @@ APPLIED_FILE="${HOME}/.config/mytermux/applied.commit"
 BACKUP_DIR="${HOME}/.airier-backups"
 UPDATES_FILE="${HOME}/.cache/airier-updates"
 NO_CHECK_FILE="${HOME}/.config/mytermux/no-update-check"
+ROOT_FLAG="${HOME}/.config/mytermux/root.on"
+ROOT_HOME="${HOME}/.suroot"
 
 # Files that hold your own choices. An update puts these back afterwards.
 KEEP=(
@@ -40,8 +43,41 @@ KEEP=(
   .config/mytermux/login/passwd
 )
 
+# Fonts from Nerd Fonts 2, which 1.5.2 replaced with Nerd Fonts 3 builds
+# (old name|new name). The old ones lack the icons eza and others use now.
+FONT_RENAMES=(
+  "Fira Code Bold Nerd Font|Fira Code Bold Nerd Font Mono"
+  "Fira Code Medium Nerd Font Complete Mono|Fira Code Medium Nerd Font Mono"
+  "JetBrains Mono Bold Nerd Font Complete|JetBrains Mono Bold Nerd Font Mono"
+  "JetBrains Mono Medium Nerd Font Complete|JetBrains Mono Medium Nerd Font Mono"
+  "MesloLGS NF Regular|MesloLGS Nerd Font Mono Regular"
+  "MesloLGS NF Bold|MesloLGS Nerd Font Mono Bold"
+  "MesloLGS NF Italic|MesloLGS Nerd Font Mono Italic"
+  "MesloLGS NF Bold Italic|MesloLGS Nerd Font Mono Bold Italic"
+)
+
 step() { echo -e "${BOLD}›${RESET} $*"; }
 fail() { echo -e "${RED}✗${RESET} $*"; exit 1; }
+
+# Swap Nerd Fonts 2 fonts for their Nerd Fonts 3 builds: the one in use
+# (found by its contents, in case the picker's note is out of date), the
+# picker's note, and the old files.
+upgradeFonts() {
+  local PAIR OLD NEW FONT="${HOME}/.termux/font.ttf" USED="${HOME}/.config/mytermux/fonts/used.log"
+  for PAIR in "${FONT_RENAMES[@]}"; do
+    OLD="${HOME}/.fonts/${PAIR%%|*}.ttf"
+    NEW="${HOME}/.fonts/${PAIR#*|}.ttf"
+    [[ -f ${NEW} ]] || continue
+    if [[ -f ${OLD} ]] && cmp -s "${OLD}" "${FONT}"; then
+      cp -f "${NEW}" "${FONT}.new" && mv -f "${FONT}.new" "${FONT}"
+      echo "${PAIR#*|}.ttf" > "${USED}"
+      echo "  Font: ${PAIR#*|} (same font, with the newer icons)"
+    elif [[ $(cat "${USED}" 2> /dev/null) == "${PAIR%%|*}.ttf" ]]; then
+      echo "${PAIR#*|}.ttf" > "${USED}"
+    fi
+    rm -f "${OLD}"
+  done
+}
 
 # Have the tldr pages been downloaded?
 tldrReady() {
@@ -122,6 +158,7 @@ update() {
     cp -f "${STATE}/${FILE}" "${HOME}/${FILE}"
   done
   rm -rf "${STATE}"
+  upgradeFonts
   if [[ -n ${ZSH_THEME_LINE} ]]; then
     sed -i "s|^ZSH_THEME=.*|${ZSH_THEME_LINE}|" "${HOME}/.zshrc"
   fi
@@ -286,6 +323,66 @@ sync() {
 # airier check --quiet  the same, silently (startup runs this once a day)
 # airier check on|off   turn the startup reminder on or off
 # airier notice         print the reminder line, if there is an update
+# Is there a real su (Magisk, KernelSU, ...)? Termux's own su is only a
+# wrapper that looks in these places.
+hasSu() {
+  local P
+  for P in /debug_ramdisk/su /sbin/su /system/sbin/su /system/bin/su /system/xbin/su /su/bin/su /magisk/.core/bin/su; do
+    [[ -x ${P} ]] && return 0
+  done
+  return 1
+}
+
+# The root shell (tsu, sudo -s) gets its own home, ~/.suroot, so root never
+# writes into your files. Give it a prompt you can't miss.
+writeRootShell() {
+  mkdir -p "${ROOT_HOME}"
+  cat > "${ROOT_HOME}/.zshrc" << 'ROOTRC'
+# Root shell, set up by airier root on. Root has its own home (~/.suroot)
+# so it never leaves root-owned files in yours.
+autoload -Uz colors && colors
+PROMPT='%B%F{red}# root%f%b %F{blue}%~%f %F{red}›%f '
+alias ls="eza -l --icons --group-directories-first"
+alias la="eza -l --icons -a --group-directories-first"
+echo "\e[1;31mRoot shell.\e[0m Anything you do here can change Android itself. Type exit to leave."
+ROOTRC
+  cat > "${ROOT_HOME}/.bashrc" << 'ROOTRC'
+PS1='\[\e[1;31m\]# root\[\e[0m\] \[\e[34m\]\w\[\e[0m\] \[\e[31m\]›\[\e[0m\] '
+ROOTRC
+}
+
+root() {
+  case "${1:-status}" in
+    on)
+      hasSu || fail "This phone isn't rooted, so there's no root to use."
+      echo "Asking Android for root. Allow Termux in the pop-up on your phone."
+      if [[ $(timeout 60 su -c "id -u" < /dev/null 2> /dev/null) != 0 ]]; then
+        fail "Root was refused or didn't answer. Allow Termux in your root app (Magisk, KernelSU, APatch), then try again."
+      fi
+      if ! dpkg -s tsu &> /dev/null; then
+        step "Installing tsu (sudo for Termux)"
+        pkg i -y tsu || fail "Couldn't install tsu."
+      fi
+      writeRootShell
+      mkdir -p "${ROOT_FLAG%/*}" && touch "${ROOT_FLAG}"
+      echo -e "${GREEN}✓${RESET} Root mode on. Open a new session for it to take effect."
+      echo "  ip, arp, route and netstat now show everything, using root"
+      echo "  sudo <command>   run one command as root"
+      echo "  sudo -s          a root shell (red # root prompt). exit leaves it"
+      echo "  ports            what's listening on this phone"
+      echo "  Turn it off: airier root off" ;;
+    off)
+      rm -f "${ROOT_FLAG}"
+      echo "Root mode off. Network commands no longer use root; sudo still works if you call it." ;;
+    status)
+      if [[ -f ${ROOT_FLAG} ]]; then echo "Root mode: on. Turn it off: airier root off"
+      elif hasSu; then echo "Root mode: off. This phone is rooted; turn it on: airier root on"
+      else echo "Root mode: off. This phone isn't rooted."
+      fi ;;
+    *) fail "Use: airier root on, airier root off or airier root status" ;;
+  esac
+}
+
 check() {
   local REPO COUNT
   case "$1" in
@@ -518,6 +615,18 @@ doctor() {
     warn "Termux can't see your phone's files yet" "Fix: termux-setup-storage, then tap Allow" "termux-setup-storage"
   fi
 
+  if hasSu || [[ -f ${ROOT_FLAG} ]]; then
+    section "Root"
+    if [[ ! -f ${ROOT_FLAG} ]]; then
+      ok "Phone is rooted. Root mode is off (turn on: airier root on)"
+    elif [[ $(timeout 20 su -c "id -u" < /dev/null 2> /dev/null) == 0 ]]; then
+      ok "Root mode is on and root works"
+      command -v sudo &> /dev/null && ok "sudo (tsu)" || bad "Root mode is on but tsu is missing" "Fix: pkg install tsu" "pkg install -y tsu"
+    else
+      bad "Root mode is on but root doesn't answer" "Fix: allow Termux in your root app, or: airier root off"
+    fi
+  fi
+
   section "SSH"
   if [[ -f ${HOME}/.ssh/config ]] && grep -q '^# >>> airierTermux defaults' "${HOME}/.ssh/config"; then
     ok "SSH defaults (keep-alive, fast reconnect)"
@@ -573,6 +682,7 @@ main() {
     check)   shift; check "$@" ;;
     notice)  notice ;;
     uninstall) shift; uninstall "$@" ;;
+    root)      shift; root "$@" ;;
     doctor)  shift; doctor "$@" ;;
     backup)  shift; bash "$(dirname "${BASH_SOURCE[0]}")/airier-backup" "$@" ;;
     version) version ;;

@@ -10,11 +10,20 @@
 # command unchanged.
 #
 #   lanscan [interface]   list the devices on your Wi-Fi (needs nmap)
+#   ports                 what's listening on this phone
+#
+# Rooted phone? "airier root on" makes ip, arp, route and netstat run as
+# root, so they show everything.
 
 _airier_blocked() {  # _airier_blocked <what Android hides> [<what to try>]
   print -P "%F{yellow}Android doesn't let apps see $1 without root.%f" >&2
   [[ -n $2 ]] && print -P "Try instead: %B$2%b" >&2
   return 1
+}
+
+# Root mode: turned on with "airier root on", and tsu's sudo is there.
+_airier_root() {
+  [[ -f $HOME/.config/mytermux/root.on ]] && (( $+commands[sudo] ))
 }
 
 # Can this phone use netlink? Checked once per shell.
@@ -54,6 +63,7 @@ function ifconfig {
 
 function ip {
   _airier_netlink_ok && { command ip "$@"; return }
+  _airier_root && { sudo ip "$@"; return }
   # The object is the first word that isn't an option: ip -4 addr, ip a ...
   local word object=""
   for word in "$@"; do
@@ -73,16 +83,19 @@ function ip {
 
 function netstat {
   [[ -r /proc/net/tcp ]] && { command netstat "$@"; return }
+  _airier_root && { sudo netstat "$@"; return }
   _airier_blocked "open connections and ports" "nmap localhost (this phone's open ports)"
 }
 
 function arp {
   [[ -r /proc/net/arp ]] && { command arp "$@"; return }
+  _airier_root && { sudo arp "$@"; return }
   _airier_blocked "the other devices on your network" "lanscan"
 }
 
 function route {
   [[ -r /proc/net/route ]] && { command route "$@"; return }
+  _airier_root && { sudo route "$@"; return }
   _airier_blocked "the routing table" "myip (your addresses)"
 }
 
@@ -106,4 +119,19 @@ function lanscan {
   # Without root, nmap can only find a device by connecting to one of its
   # ports, so try the ones phones, PCs, printers and TVs usually answer on.
   nmap -sn -PS21,22,53,80,135,139,443,445,554,631,3389,5000,7000,8008,8080,8443,9100,62078 "$net"
+}
+
+# What's listening on this phone. With root: every port and the program
+# behind it. Without: a scan of this phone's own ports.
+function ports {
+  if _airier_netlink_ok; then
+    command ss -tulpn
+  elif _airier_root; then
+    sudo ss -tulpn
+  elif (( $+commands[nmap] )); then
+    nmap -p- --open 127.0.0.1
+  else
+    echo "ports needs root (airier root on) or nmap (pkg install nmap)."
+    return 1
+  fi
 }
