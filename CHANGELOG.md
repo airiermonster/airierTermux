@@ -3,6 +3,36 @@
 All changes airierTermux makes to the original
 [myTermux](https://github.com/mayTermux/myTermux) by xShin.
 
+## 1.4.0 (19 December 2026)
+
+### Added
+
+- `airier doctor` checks the Termux app, packages, shell, plugins, font,
+  colors, Termux:API, storage access, SSH and Git, and says how to fix each
+  problem. `airier doctor --fix` does the safe repairs itself.
+- `airier backup` saves the whole Termux home folder (SSH keys, servers,
+  scripts, projects) and the list of installed packages to phone storage,
+  protected by a password. `airier backup restore` puts it back and
+  installs the packages again, so you can move to a new phone.
+- `gitsetup` signs in to GitHub, sets your name and email (with GitHub's
+  private email on offer), sets defaults, and adds your SSH key to GitHub.
+
+### Fixed
+
+- `myip` works on any phone: it finds Wi-Fi, mobile data, hotspot and VPN
+  addresses whatever the network is called, and `myip public` shows your
+  public IP. It used to look for one maker's network names only.
+- `ipconfig` explains itself on Android versions that block `ip`.
+- `ytdl` uses yt-dlp instead of youtube-dl, which stopped working on most
+  sites. It installs what it needs on first use, saves to your phone's
+  Downloads and has `ytdl update`.
+
+### Changed
+
+- neofetch is replaced by fastfetch, with an airierTermux config that
+  follows your color scheme. `neo` and `neofetch` run fastfetch, and
+  `neoconf` edits its config.
+
 ## 1.3.0 (19 December 2026)
 
 ### Added

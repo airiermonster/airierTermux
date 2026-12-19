@@ -13,6 +13,15 @@ airier sync	Save your changes to your GitHub repo
 airier check	Look for a new version now
 airier uninstall	Put Termux back to how it was
 airier version	Show the installed version
+airier doctor	Check that everything works
+airier doctor --fix	Repair what airier doctor found
+airier backup	Save all of Termux to phone storage
+airier backup restore	Put a backup back, or move to a new phone
+gitsetup	Get Git and GitHub ready in one step
+myip	Show this phone's IP addresses
+myip public	Show your public IP
+ytdl link	Download a video to Downloads
+ytdl mp3 link	Download just the audio as mp3
 hosts	Pick a saved server and connect
 hostadd	Save a server by answering a few questions
 hostrm home	Forget a saved server

@@ -24,12 +24,15 @@ airierTermux is by Maximillian, built on [myTermux](https://github.com/mayTermux
 - [Using airierTermux](#using-airiertermux)
   - [Themes, colors and fonts](#themes-colors-and-fonts)
   - [SSH: connecting to your servers](#ssh-connecting-to-your-servers)
+  - [Git and GitHub](#git-and-github)
   - [Text editors](#text-editors)
   - [The keyboard bar](#the-keyboard-bar)
   - [Handy commands](#handy-commands)
   - [Home screen shortcuts](#home-screen-shortcuts)
   - [tmux: several terminals on one screen](#tmux-several-terminals-on-one-screen)
 - [Updating, backups and uninstalling](#updating-backups-and-uninstalling)
+  - [Back up everything, or move to a new phone](#back-up-everything-or-move-to-a-new-phone)
+  - [Something not working? airier doctor](#something-not-working-airier-doctor)
 - [What gets installed](#what-gets-installed)
 - [Troubleshooting](#troubleshooting)
 - [Screenshots](#screenshots)
@@ -152,8 +155,9 @@ The installer installs anything else it needs (`bc`, `curl`) by itself.
 
 - 38 color schemes, including Catppuccin, Tokyo Night, Rosé Pine, Kanagawa and Nord.
 - Eight more Nerd Fonts, downloaded only when you pick one.
-- Python, Node.js, GitHub CLI and fastfetch.
-- `airier update`, `restore`, `sync`, `check` and `uninstall`.
+- Python, Node.js, GitHub CLI and fastfetch (instead of neofetch, which is no longer maintained).
+- `airier update`, `restore`, `sync`, `check`, `doctor`, `backup` and `uninstall`.
+- `gitsetup`: Git and GitHub ready in one step.
 - SSH tools: saved servers with a picker, keys in one step, a wake lock, keep-alive, mosh, tmux on the server, a keyboard bar for servers, and SSH into the phone.
 - Home screen shortcuts, a `tips` cheat sheet, easy tmux keys, phone storage shortcuts, and a notification when a long command finishes.
 - Automatic checks and tests for the scripts on GitHub.
@@ -161,6 +165,7 @@ The installer installs anything else it needs (`bc`, `curl`) by itself.
 ### Removed
 
 - The music player (mpd, mpc, ncmpcpp) and clang.
+- neofetch, which stopped being maintained in 2024. `neo` and `neofetch` now run fastfetch.
 - zsh-autocomplete, bgnotify (it can't notify on Termux) and tmux-themepack.
 
 Every change is listed in [CHANGELOG.md](CHANGELOG.md).
@@ -236,6 +241,16 @@ airierTermux never replaces your `~/.ssh` folder or your keys. It adds two marke
 
 </details>
 
+### Git and GitHub
+
+```bash
+gitsetup
+```
+
+One command gets Git and GitHub ready. It signs you in to GitHub (you paste a code in your browser), sets your name and email for commits, and offers GitHub's private email so your real address isn't public. It sets sensible defaults (new repos use `main`, your editor opens for commit messages), makes an SSH key if you don't have one, adds it to GitHub, and checks that it works. Run it again any time: it shows what's set and only changes what you say.
+
+Then clone with `gh repo clone NAME`.
+
 ### Text editors
 
 **Fresh** opens by default. It works like a notepad: tap to place the cursor, drag to select, open menus, browse a file tree, and use the usual Ctrl+S (save), Ctrl+C, Ctrl+V and Ctrl+Z.
@@ -272,12 +287,15 @@ Type `tips` to search all of them. Enter puts the command on your prompt, so you
 | `open file.pdf` | Open a file in an Android app |
 | `hosts` / `hostadd` | Connect to a saved server / save one ([more](#ssh-connecting-to-your-servers)) |
 | `lockon` / `lockoff` | Turn a password screen for new sessions on or off |
-| `ff` | Show system info (the fetch screen) |
+| `ff` / `neo` | Show system info (the fetch screen / fastfetch) |
 | `disk` / `battery` | Show storage use / battery level |
 | `largefile` | The 20 biggest things in this folder |
 | `la` / `lt` | List files with details / as a tree |
 | `lf` | Browse files |
+| `gitsetup` | Get Git and GitHub ready: sign in, name and email, SSH key ([more](#git-and-github)) |
 | `gitcom fix the typo` | `git commit -m` without needing quotes |
+| `myip` | This phone's IP addresses (Wi-Fi, mobile data, VPN). `myip public` shows your public IP |
+| `ytdl link` | Download a video to your phone's Downloads. `ytdl mp3 link` for just the audio |
 | `convi in.mp4 out.mp4` | Convert a video to H.264 |
 | `zshspeed` | How long a new shell takes to start |
 | `q` / `c` | Close the session / clear the screen |
@@ -330,6 +348,8 @@ When a new version is out, your first session of the day shows one line saying s
 | `airier restore` | Undo an update: pick a backup to put back. It saves your current files first, so a restore can be undone too |
 | `airier check` | Look for a new version now. `airier check off` turns the daily reminder off |
 | `airier sync` | Save changes you made on your phone to your own GitHub copy (see below) |
+| `airier backup` | Save all of Termux to your phone's storage ([more](#back-up-everything-or-move-to-a-new-phone)) |
+| `airier doctor` | Check that everything works, and fix what it can ([more](#something-not-working-airier-doctor)) |
 | `airier uninstall` | Put Termux back to how it was before airierTermux |
 | `airier version` | Show the installed version |
 
@@ -349,6 +369,31 @@ The first time, sign in to GitHub with `gh auth login`, then run `gh auth setup-
 
 </details>
 
+### Back up everything, or move to a new phone
+
+`airier update` backups only cover airierTermux's own files. For everything else (your SSH keys and saved servers, scripts, notes and projects), use:
+
+```bash
+airier backup                 # save all of Termux; asks for a password
+airier backup list            # see your backups
+airier backup restore         # pick one and put it back
+```
+
+The backup goes to **Internal storage → airierTermux-backups**, so it survives uninstalling Termux and you can copy it to a computer. It also remembers which packages you installed, and a restore installs them again.
+
+**Moving to a new phone:** copy the backup file into the same folder on the new phone, install Termux and airierTermux, then run `airier backup restore`.
+
+The password matters: the backup has your SSH keys, and other apps with file access can read your storage. Without the password the backup can't be opened, so keep it somewhere safe. A restore saves your current setup to `~/.airier-backups` first, so it can be undone. Your phone's own files (`~/storage`) and caches aren't included.
+
+### Something not working? airier doctor
+
+```bash
+airier doctor        # check everything
+airier doctor --fix  # repair what it can
+```
+
+It checks the Termux app, packages, your shell and plugins, the font and colors, the Termux:API app, storage access, SSH and Git, and says how to fix each problem it finds. With `--fix` it does the safe repairs itself: installing missing packages, downloading oh-my-zsh or plugins again, fixing SSH file permissions, and so on.
+
 ## What gets installed
 
 | Purpose | Packages |
@@ -358,7 +403,7 @@ The first time, sign in to GitHub with `gh auth login`, then run `gh auth setup-
 | Development | `git`, `gh` (GitHub CLI), `python`, `nodejs-lts` (with npm) |
 | SSH | `openssh`, `mosh` |
 | Downloads and archives | `curl`, `wget`, `unzip` |
-| System info | `fastfetch`, `neofetch`, `termux-api` |
+| System info | `fastfetch`, `termux-api` |
 | Screenshots | `awesomeshot`, `imagemagick` |
 
 zsh plugins: history search with fzf (Ctrl+R), suggestions as you type, and syntax highlighting. Neovim with NvChad is set up only if you say yes during install.
@@ -394,6 +439,13 @@ Run `storage` and tap **Allow** when Android asks. If you said "Don't allow" bef
 </details>
 
 <details>
+<summary><strong>Something else is wrong</strong></summary>
+
+Run `airier doctor`. It lists what's broken and how to fix it, and `airier doctor --fix` repairs what it can.
+
+</details>
+
+<details>
 <summary><strong>Icons show as boxes or question marks</strong></summary>
 
 The font doesn't have the icons. Run `chfont` and pick any font; all the ones it lists include them.
@@ -404,7 +456,7 @@ The font doesn't have the icons. Run `chfont` and pick any font; all the ones it
 
 > These screenshots are from the original myTermux project. To replace them with your own, see [docs/screenshots](docs/screenshots/README.md). Taken with [Awesomeshot](https://github.com/mayTermux/awesomeshot); the fetch is [rxfetch](https://github.com/mayTermux/rxfetch-termux).
 
-- **Fetch** (`rxfetch`, shown at the top) and `neofetch`:
+- **Fetch** (`rxfetch`, shown at the top). The picture below is from neofetch, which `neo` now replaces with fastfetch:
 
   ![neofetch](https://user-images.githubusercontent.com/64394320/170211168-9e44dab1-7047-4f12-985c-3608b93ee033.png)
 

@@ -186,6 +186,80 @@ check "uninstall keeps saved servers in your ssh config" 'grep -q "Host vps" "$S
 rm -f "${STUBS}/ssh" "${STUBS}/mosh"
 rm -rf "${SHOME}"
 
+# --- Tools ------------------------------------------------------------------
+
+stub ifconfig 'printf "lo: flags=73\n        inet 127.0.0.1  netmask 255.0.0.0\nrmnet_data2: flags=65\n        inet 10.45.3.9  netmask 255.255.255.252\nwlan0: flags=4163\n        inet 192.168.1.50  netmask 255.255.255.0\n"'
+IPS="$(bash "${REPO}/.scripts/system/ip.sh")"
+check "myip finds Wi-Fi and mobile data" '[[ $IPS == *"Wi-Fi        192.168.1.50"* && $IPS == *"Mobile data  10.45.3.9"* && $IPS != *127.0.0.1* ]]'
+check "myip says when a network isn't there" '[[ $(bash "$REPO/.scripts/system/ip.sh" hotspot) == "Not connected to Hotspot." ]]'
+rm -f "${STUBS}/ifconfig"
+check "ytdl asks for a link instead of failing" '[[ $(bash "$REPO/.local/bin/ytdl" mp3 < /dev/null) == "Give a link: ytdl mp3 <link>" ]]'
+if python3 -c pass 2> /dev/null; then
+  check "the fastfetch config is valid" 'python3 -c "import json,re,sys; json.loads(re.sub(r\"(?m)^\\s*//.*$\", \"\", open(sys.argv[1]).read()))" "$REPO/.config/fastfetch/config.jsonc"'
+fi
+check "neofetch is gone from the package list" '! grep -qw neofetch "$REPO/helper/package.sh"'
+
+# --- Doctor -----------------------------------------------------------------
+
+DHOME="$(mktemp -d)"
+mkdir -p "${DHOME}/.config/mytermux"
+echo "${REPO}" > "${DHOME}/.config/mytermux/repo.path"
+stub dpkg-query 'case "$*" in *" zsh"|*" git") echo "install ok installed" ;; esac'
+DOC="$(HOME="${DHOME}" bash "${REPO}/.local/bin/airier" doctor 2>&1)"
+DOC_STATUS=$?
+NOT_INSTALLED="$(grep "Not installed:" <<< "${DOC}")"
+check "doctor lists packages that aren't installed" '[[ $NOT_INSTALLED == *"Not installed: awesomeshot"* && " $NOT_INSTALLED " != *" git "* ]]'
+check "doctor finds a missing oh-my-zsh" '[[ $DOC == *"oh-my-zsh is missing"* ]]'
+check "doctor says it's broken with its exit code" '(( DOC_STATUS == 1 ))'
+check "doctor offers the fixes" '[[ $DOC == *"doctor --fix can do this for you: "*"pkg install -y awesomeshot"* ]]'
+rm -f "${STUBS}/dpkg-query"
+rm -rf "${DHOME}"
+
+# --- Full backup ------------------------------------------------------------
+
+if command -v openssl > /dev/null; then
+  BHOME="$(mktemp -d)"
+  BDIR="$(mktemp -d)"
+  mkdir -p "${BHOME}/.ssh" "${BHOME}/storage/shared" "${BHOME}/.cache"
+  echo key > "${BHOME}/.ssh/id_ed25519"
+  echo photo > "${BHOME}/storage/shared/photo.jpg"
+  echo junk > "${BHOME}/.cache/junk"
+  stub apt-mark 'echo mosh; echo zsh'
+  ABK="${REPO}/.local/bin/airier-backup"
+  HOME="${BHOME}" AIRIER_BACKUP_DIR="${BDIR}" AIRIER_BACKUP_PASS=testpass1 bash "${ABK}" > /dev/null
+  BFILE="$(ls "${BDIR}"/airier-backup-*.tar.gz.enc 2> /dev/null | head -1)"
+  check "airier backup makes a password-protected file" '[[ -s $BFILE ]] && ! tar -tzf "$BFILE" &> /dev/null'
+  LISTED="$(AIRIER_BACKUP_PASS=testpass1 openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:AIRIER_BACKUP_PASS < "$BFILE" | tar -tzf -)"
+  check "the backup has your keys but not phone files or caches" '[[ $LISTED == *.ssh/id_ed25519* && $LISTED == *backup-packages.txt* && $LISTED != *photo.jpg* && $LISTED != *junk* ]]'
+  rm -rf "${BHOME}/.ssh"
+  HOME="${BHOME}" AIRIER_BACKUP_DIR="${BDIR}" AIRIER_BACKUP_PASS=wrong AIRIER_YES=1 bash "${ABK}" restore "${BFILE}" > /dev/null 2>&1
+  check "a wrong password changes nothing" '[[ ! -e $BHOME/.ssh ]]'
+  stub apt-mark 'echo zsh'
+  stub pkg 'echo "$*" > "$HOME/pkg.log"'
+  HOME="${BHOME}" AIRIER_BACKUP_DIR="${BDIR}" AIRIER_BACKUP_PASS=testpass1 AIRIER_YES=1 bash "${ABK}" restore "${BFILE}" > /dev/null 2>&1
+  check "restore puts your files back" '[[ $(cat "$BHOME/.ssh/id_ed25519") == key ]]'
+  check "restore saves the current setup first" 'ls "$BHOME"/.airier-backups/before-backup-restore-*.tar.gz &> /dev/null'
+  check "restore installs the missing packages" '[[ $(cat "$BHOME/pkg.log") == "install -y mosh" ]]'
+  stub pkg 'touch "$(dirname "$0")/${@: -1}"; chmod +x "$(dirname "$0")/${@: -1}"'
+  rm -f "${STUBS}/apt-mark"
+  rm -rf "${BHOME}" "${BDIR}"
+fi
+
+# --- Git setup --------------------------------------------------------------
+
+GHOME="$(mktemp -d)"
+stub gh 'case "$1 $2" in "auth status") exit 0 ;; "api user") case "$*" in *name*) echo "Test Person" ;; *login*) echo tperson ;; *id*) echo 4242 ;; esac ;; "ssh-key list") exit 0 ;; *) exit 0 ;; esac'
+stub ssh 'echo "Hi tperson! You have successfully authenticated, but GitHub does not provide shell access."; exit 1'
+mkdir -p "${GHOME}/.ssh"
+: > "${GHOME}/.ssh/id_ed25519"
+echo "ssh-ed25519 AAAATEST phone" > "${GHOME}/.ssh/id_ed25519.pub"
+printf '\ny\n\n' | HOME="${GHOME}" GIT_CONFIG_NOSYSTEM=1 bash "${REPO}/.local/bin/gitsetup" > /dev/null 2>&1
+check "gitsetup takes your name from GitHub" '[[ $(HOME="$GHOME" git config --global user.name) == "Test Person" ]]'
+check "gitsetup offers the private GitHub email" '[[ $(HOME="$GHOME" git config --global user.email) == 4242+tperson@users.noreply.github.com ]]'
+check "gitsetup sets main as the default branch" '[[ $(HOME="$GHOME" git config --global init.defaultBranch) == main ]]'
+rm -f "${STUBS}/gh" "${STUBS}/ssh"
+rm -rf "${GHOME}"
+
 # --- Aliases ----------------------------------------------------------------
 
 check "gitcom keeps the whole message" '[[ $(bash -c "git() { printf \"<%s>\" \"\$@\"; }; source \"$REPO/.aliases\" 2> /dev/null; gitcom fix the login") == "<commit><-m><fix the login>" ]]'

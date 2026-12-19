@@ -71,11 +71,13 @@ function convi { ffmpeg -i "$1" -c:v libx264 -crf 25 "$2"; }
 alias pg="ping google.com"
 
 #MyIP (Local) Pre
-alias myip="bash ~/.scripts/system/ip.sh simcard"
+alias myip="bash ~/.scripts/system/ip.sh"
 alias myipwifi="bash ~/.scripts/system/ip.sh wifi"
-alias myiphotspot="~/.scripts/system/ip.sh hotspot"
-alias myipvpn="~/.scripts/system/ip.sh vpn"
-alias myipall="~/.scripts/system/ip.sh all"
+alias myipmobile="bash ~/.scripts/system/ip.sh mobile"
+alias myiphotspot="bash ~/.scripts/system/ip.sh hotspot"
+alias myipvpn="bash ~/.scripts/system/ip.sh vpn"
+alias myippublic="bash ~/.scripts/system/ip.sh public"
+alias myipall="bash ~/.scripts/system/ip.sh all"
 
 #Color Toys
 alias 256colors2="~/.scripts/toys/256colors2.pl"
@@ -120,9 +122,8 @@ alias ds="_airier_cd_storage /sdcard/Documents"
 alias largefile="du -h -x -s -- * | sort -r -h | head -20"
 
 #System Information
-#alias neo="bash ~/.config/neofetch/debug-logo.sh --randomsmall"
-alias neo="neofetch"
-alias neodebug="bash ~/.config/neofetch/debug-logo.sh"
+alias neo="fastfetch"
+alias neofetch="fastfetch"
 alias disk="bash ~/.scripts/system/fetch.sh storage"
 alias battery="bash ~/.scripts/system/fetch.sh battery"
 alias ls="eza --icons"
@@ -152,10 +153,8 @@ alias nvimlsp="nvim ~/.config/nvim/lua/configs/lspconfig.lua"
 #zsh
 alias zshconf="edit ~/.zshrc"
 
-#neofetch    
-alias neoconf="edit ~/.config/neofetch/config.conf"
+alias neoconf="edit ~/.config/fastfetch/config.jsonc"
 alias rxconf="edit ~/.local/bin/rxfetch"
-alias neoscript="edit ~/.config/neofetch/script.sh"
 alias fetch="bash ~/.scripts/system/fetch.sh"
 alias fetchconf="edit ~/.scripts/system/fetch.sh"
 alias ff="fastfetch"
