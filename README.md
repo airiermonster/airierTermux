@@ -1,24 +1,36 @@
-<h1 align="center">myTermux</h1>
+<h1 align="center">airierTermux</h1>
 
-<p align="center">This is my personal configuration for my favorite Termux</p>
+<p align="center">My personal Termux setup by Maximillian, built on <a href="https://github.com/mayTermux/myTermux">myTermux</a> by xShin</p>
 
 <p align="center">
-  <a href="./LICENSE"><img src="https://img.shields.io/badge/license-GPL-blue.svg"></a>
-  <a href="https://github.com/mayTermux/awesomeshot/releases"><img src="https://img.shields.io/github/release/mayTermux/myTermux.svg"></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue.svg"></a>
 </p>
+
+## What's Included
+
+The installer sets up zsh with oh-my-zsh, Neovim (NvChad), tmux, the `lf` file manager, Nerd Fonts and 23 color schemes, plus these packages:
+
+| Purpose | Packages |
+| --- | --- |
+| Shell & terminal | `zsh` `tmux` `fzf` `bat` `eza` `lf` `inotify-tools` |
+| Editor | `neovim` |
+| Development | `git` `gh` (GitHub CLI) `python` `nodejs-lts` (with npm) `openssh` |
+| Downloads & archives | `curl` `wget` `unzip` |
+| System info | `fastfetch` `neofetch` `termux-api` |
+| Screenshots | `awesomeshot` `imagemagick` |
 
 ## Video Installation
 
-> Click this thumbnail below to see video installation
+> Click the thumbnail to watch the install video. It's from the original myTermux project; the steps are the same.
 
 [![myTermux Thumbnail](https://user-images.githubusercontent.com/64394320/170211137-554dfd78-8424-4699-876c-7483b45de068.png)](https://www.youtube.com/watch?v=sYkNxK_44Zg "myTermux - Installation")
 
-## Installation Dependecies
+## Installation Dependencies
 
 > **Attention!**
 >
 > - [Termux must be **F-Droid** Version](https://f-droid.org/en/packages/com.termux/) because Termux from Playstore no longer maintained because there are some problems with the Playstore publishing
-> - [Termux:API must be installed](https://f-droid.org/en/packages/com.termux.api/) myTermux use API command from Termux:API like fetch `termux-battery-status`
+> - [Termux:API must be installed](https://f-droid.org/en/packages/com.termux.api/) airierTermux uses Termux:API commands from Termux:API like fetch `termux-battery-status`
 
   <details open>
   <summary><strong>Update Repository & Upgrade Package</strong></summary>
@@ -41,13 +53,13 @@ pkg i -y git bc
 
   </details>
 
-## Installation myTermux
+## Installation airierTermux
 
   <details open>
   <summary><strong>Clone or Download This Repository</strong></summary>
 
 ```bash
-git clone --depth=1 https://github.com/mayTermux/myTermux.git
+git clone --depth=1 https://github.com/airiermonster/airierTermux.git
 ```
 
   </details>
@@ -58,7 +70,7 @@ git clone --depth=1 https://github.com/mayTermux/myTermux.git
 - Move to Folder
 
 ```bash
-cd myTermux
+cd airierTermux
 ```
 
 - export variable `COLUMNS` and `LINES`
@@ -92,6 +104,8 @@ export COLUMNS LINES
   </details>
 
 ## :camera_flash: Screenshots
+
+> Screenshots are from the original myTermux project.
 
 > This screenshot take by [**Awesomeshot**](https://github.com/mayTermux/awesomeshot) and system fetch by [**rxfetch-termux**](https://github.com/mayTermux/rxfetch-termux)
 
@@ -153,10 +167,6 @@ export COLUMNS LINES
 
   </details>
 
-- [NCMPCPP] - Music Player
-
-  ![music_out](https://user-images.githubusercontent.com/64394320/170211279-a26d0f0e-1cf8-4b8b-ae21-8a1a79515574.png)
-
 - [COLORTOYS] - Pipes
 
   ![pipes](https://user-images.githubusercontent.com/66439853/178114136-25a80169-2413-4a92-ac4b-e0df649da5f2.png)
@@ -171,6 +181,7 @@ export COLUMNS LINES
 
 ## Credits
 
+- [xShin / mayTermux](https://github.com/mayTermux/myTermux) Original myTermux project this setup is based on
 - [siduck](https://github.com/siduck) Neovim Setup (NvChad), Colorscheme (onedark-siduck)
 - [owl4ce](https://github.com/owl4ce) First time getting to know dotfiles
 - [adi1090x](https://github.com/adi1090x) Termux Setup
