@@ -13,6 +13,17 @@ airier sync	Save your changes to your GitHub repo
 airier check	Look for a new version now
 airier uninstall	Put Termux back to how it was
 airier version	Show the installed version
+hosts	Pick a saved server and connect
+hostadd	Save a server by answering a few questions
+hostrm home	Forget a saved server
+hostedit	Edit your saved servers by hand
+sshmux home	Connect and open tmux on the server
+sshkey	Make or show your SSH key
+sshkey copy home	Log in to a server with your key
+sshkey github	Add your SSH key to GitHub
+chkeys	Switch the keyboard bar: editing or servers
+phonessh on	Let your PC log in to this phone
+phonessh off	Stop the phone's SSH server
 lockon	Turn on a password screen for new sessions
 lockoff	Turn the password screen off
 storage	Let Termux see your phone's files

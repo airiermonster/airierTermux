@@ -6,6 +6,9 @@ function utility() {
   
   chsh -s zsh
 
+  # SSH: keep-alive and fast reconnect defaults, and the saved-servers file.
+  bash "${HOME}/.local/bin/airier-ssh" setup
+
   if [[ -f $PREFIX/etc/motd ]]; then
     
     mkdir $HOME/motd/

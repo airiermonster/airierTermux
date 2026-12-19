@@ -1,0 +1,517 @@
+#!/usr/bin/env bash
+#
+# airier-ssh - SSH made easy on a phone. You normally use it through these
+# commands (defined in ~/.scripts/ssh/ssh.zsh):
+#
+#   hosts [name]        pick a saved server and connect (or connect to <name>)
+#   hostadd             save a server by answering a few questions
+#   hostrm <name>       forget a saved server
+#   hostedit            edit your saved servers by hand
+#   sshmux <server>     connect and open a tmux session on the server
+#   sshkey              make your SSH key, or show it if you have one
+#   sshkey copy <server>  let your key log in to a server
+#   sshkey github       add your key to your GitHub account
+#   chkeys [ssh|edit]   switch the keyboard bar between servers and editing
+#   phonessh on|off     let your PC log in to this phone over SSH
+#
+# ssh and mosh also run through `airier-ssh run`, which holds a wake lock so
+# Android doesn't stop Termux while you're connected.
+
+SSH_DIR="${HOME}/.ssh"
+CONF_DIR="${SSH_DIR}/config.d"
+HOSTS_FILE="${CONF_DIR}/airier-hosts.conf"
+DEFAULTS_FILE="${CONF_DIR}/airier-defaults.conf"
+MAIN_CONFIG="${SSH_DIR}/config"
+KEY="${SSH_DIR}/id_ed25519"
+WAKE_DIR="${HOME}/.cache/airier-wake"
+SHORTCUT_DIR="${HOME}/.shortcuts/SSH"
+KEYS_DIR="${HOME}/.config/mytermux/keys"
+PROPERTIES="${HOME}/.termux/termux.properties"
+TMUX_SESSION="airier"
+SELF="$(realpath "$0")"
+
+GREEN="\e[92m"
+YELLOW="\e[93m"
+RED="\e[91m"
+BOLD="\e[1m"
+RESET="\e[0m"
+
+fail() { echo -e "${RED}✗${RESET} $*"; exit 1; }
+ok() { echo -e "${GREEN}✓${RESET} $*"; }
+
+ask() {  # ask <question> <default y|n>: returns 0 for yes
+  local REPLY HINT="[y/N]"
+  [[ $2 == y ]] && HINT="[Y/n]"
+  read -r -p "$1 ${HINT} " REPLY
+  [[ -z ${REPLY} ]] && REPLY="$2"
+  [[ ${REPLY} =~ ^[Yy] ]]
+}
+
+# --- setup ------------------------------------------------------------------
+
+# Your own ~/.ssh/config stays yours: airierTermux only adds two marked
+# blocks to it. Saved servers come first; the defaults come last, so any
+# setting you write yourself takes priority over them.
+setup() {
+  mkdir -p "${CONF_DIR}" "${SSH_DIR}/sockets"
+  chmod 700 "${SSH_DIR}" "${SSH_DIR}/sockets"
+  [[ -f ${HOSTS_FILE} ]] || printf '# Servers saved with hostadd. Edit with: hostedit\n' > "${HOSTS_FILE}"
+  chmod 600 "${HOSTS_FILE}"
+
+  cat > "${DEFAULTS_FILE}" <<'EOF'
+# airierTermux defaults for every server, rewritten on each update.
+# Put your own settings in ~/.ssh/config: they take priority over these.
+
+# Notice a dead connection within about two minutes instead of freezing.
+ServerAliveInterval 30
+ServerAliveCountMax 4
+ConnectTimeout 15
+
+# Reuse one connection: a second session to the same server opens at once,
+# and it stays ready for 10 minutes after you log out.
+ControlMaster auto
+ControlPath ~/.ssh/sockets/%C
+ControlPersist 10m
+
+# Remember your key's passphrase until Termux closes (see sshkey).
+AddKeysToAgent yes
+EOF
+
+  # The first time, keep an untouched copy of your own config.
+  if [[ -s ${MAIN_CONFIG} && ! -f ${MAIN_CONFIG}.before-airier ]] && ! grep -q '^# >>> airierTermux' "${MAIN_CONFIG}"; then
+    cp -p "${MAIN_CONFIG}" "${MAIN_CONFIG}.before-airier"
+  fi
+  touch "${MAIN_CONFIG}"
+  chmod 600 "${MAIN_CONFIG}"
+  local BODY
+  BODY="$(stripBlocks < "${MAIN_CONFIG}")"
+  {
+    echo "# >>> airierTermux servers (managed by hostadd)"
+    echo "Include ${HOSTS_FILE}"
+    echo "# <<< airierTermux servers"
+    [[ -n ${BODY} ]] && printf '\n%s\n' "${BODY}"
+    echo ""
+    echo "# >>> airierTermux defaults (keep these last, so your settings above win)"
+    echo "Host *"
+    echo "  Include ${DEFAULTS_FILE}"
+    echo "# <<< airierTermux defaults"
+  } > "${MAIN_CONFIG}.new" && mv -f "${MAIN_CONFIG}.new" "${MAIN_CONFIG}"
+}
+
+# Print the config without airierTermux's marked blocks.
+stripBlocks() {
+  awk '/^# >>> airierTermux/ { skip = 1; next }
+       /^# <<< airierTermux/ { skip = 0; next }
+       skip { next }
+       { line[++n] = $0 }
+       END {
+         first = 1; while (first <= n && line[first] ~ /^[ \t]*$/) first++
+         last = n;  while (last >= first && line[last] ~ /^[ \t]*$/) last--
+         for (i = first; i <= last; i++) print line[i]
+       }'
+}
+
+# Used by airier uninstall: put saved servers straight into ~/.ssh/config so
+# they keep working, and remove everything else airierTermux added.
+unsetup() {
+  [[ -f ${MAIN_CONFIG} ]] || return 0
+  local BODY HOSTS
+  mkdir -p "${HOME}/.airier-backups"
+  cp -p "${MAIN_CONFIG}" "${HOME}/.airier-backups/ssh-config-$(date +%Y%m%d-%H%M%S)"
+  BODY="$(stripBlocks < "${MAIN_CONFIG}")"
+  HOSTS="$(grep -v '^# Servers saved with hostadd' "${HOSTS_FILE}" 2> /dev/null | stripBlocks)"
+  { [[ -n ${HOSTS} ]] && printf '%s\n\n' "${HOSTS}"; printf '%s\n' "${BODY}"; } > "${MAIN_CONFIG}.new" \
+    && mv -f "${MAIN_CONFIG}.new" "${MAIN_CONFIG}"
+  rm -f "${HOSTS_FILE}" "${DEFAULTS_FILE}"
+  rmdir "${CONF_DIR}" 2> /dev/null
+  rm -rf "${WAKE_DIR}"
+  command -v termux-wake-unlock &> /dev/null && timeout 5 termux-wake-unlock &> /dev/null
+  return 0
+}
+
+# --- wake lock --------------------------------------------------------------
+
+# Each running ssh/mosh leaves a token (its process id) in WAKE_DIR. The
+# first one takes the wake lock and the last one to finish releases it.
+cleanWake() {
+  local FILE NAME
+  for FILE in "${WAKE_DIR}"/*; do
+    [[ -e ${FILE} ]] || continue
+    NAME="${FILE##*/}"
+    if [[ ${NAME} =~ ^[0-9]+$ ]] && ! kill -0 "${NAME}" 2> /dev/null; then
+      rm -f "${FILE}"
+    fi
+  done
+}
+
+wakeOn() {  # wakeOn <token>
+  [[ ${AIRIER_SSH_WAKELOCK:-1} == 0 ]] && return 0
+  command -v termux-wake-lock &> /dev/null || return 0
+  mkdir -p "${WAKE_DIR}"
+  cleanWake
+  local FIRST=""
+  [[ -z $(ls -A "${WAKE_DIR}") ]] && FIRST=1
+  touch "${WAKE_DIR}/$1"
+  [[ -n ${FIRST} ]] && timeout 5 termux-wake-lock &> /dev/null
+  return 0
+}
+
+wakeOff() {  # wakeOff <token>
+  [[ -e ${WAKE_DIR}/$1 ]] || return 0
+  rm -f "${WAKE_DIR:?}/$1"
+  cleanWake
+  if [[ -z $(ls -A "${WAKE_DIR}") ]] && command -v termux-wake-unlock &> /dev/null; then
+    timeout 5 termux-wake-unlock &> /dev/null
+  fi
+  return 0
+}
+
+# run <command...>: run ssh or mosh while holding the wake lock.
+run() {
+  local TOKEN=$$ STATUS
+  wakeOn "${TOKEN}"
+  trap 'wakeOff '"${TOKEN}" EXIT
+  trap 'exit 129' HUP
+  trap 'exit 143' TERM
+  "$@"
+  STATUS=$?
+  return "${STATUS}"
+}
+
+# --- saved servers ----------------------------------------------------------
+
+hostNames() {
+  local FILE
+  for FILE in "${HOSTS_FILE}" "${MAIN_CONFIG}"; do
+    [[ -f ${FILE} ]] || continue
+    awk 'tolower($1) == "host" { for (i = 2; i <= NF; i++) if ($i !~ /[*?!]/) print $i }' "${FILE}"
+  done | awk '!seen[$0]++'
+}
+
+# The words after "# airier:" just above a saved server: mosh, tmux.
+hostTags() {
+  [[ -f ${HOSTS_FILE} ]] || return 0
+  awk -v h="$1" '
+    /^# airier:/ { t = $0; sub(/^# airier:[ ]*/, "", t); next }
+    tolower($1) == "host" { for (i = 2; i <= NF; i++) if ($i == h) { print t; exit } }
+    { t = "" }' "${HOSTS_FILE}"
+}
+
+isSaved() { hostNames | grep -qxF -- "$1"; }
+
+info() {
+  local TAGS
+  ssh -F "${MAIN_CONFIG}" -G "$1" 2> /dev/null | awk '
+    $1 == "hostname" { h = $2 } $1 == "user" { u = $2 } $1 == "port" { p = $2 }
+    END { printf "  %s@%s, port %s\n", u, h, p }'
+  TAGS="$(hostTags "$1")"
+  if [[ ${TAGS} == *mosh* ]]; then echo "  Connects with mosh"; else echo "  Connects with ssh"; fi
+  [[ ${TAGS} == *tmux* ]] && echo "  Opens a tmux session on the server"
+  return 0
+}
+
+pick() {
+  [[ -n $1 ]] && { connect "$1"; return; }
+  local NAMES CHOICE
+  mapfile -t NAMES < <(hostNames)
+  if (( ${#NAMES[@]} == 0 )); then
+    echo "No saved servers yet. Add one with: hostadd"
+    return 0
+  fi
+  if ! command -v fzf &> /dev/null; then
+    printf '  %s\n' "${NAMES[@]}"
+    echo "Connect with: hosts <name>"
+    return 0
+  fi
+  CHOICE="$(printf '%s\n' "${NAMES[@]}" | fzf \
+    --prompt "server › " \
+    --header "Enter connect · Esc cancel · hostadd adds one" \
+    --layout reverse --height 60% \
+    --preview "'${SELF}' info {}" --preview-window down,5,border-top)"
+  [[ -n ${CHOICE} ]] && connect "${CHOICE}"
+}
+
+# Runs on the server: join the airierTermux tmux session (or start it), or
+# fall back to a normal shell when the server has no tmux.
+REMOTE_TMUX='command -v tmux > /dev/null 2>&1 && exec tmux new-session -A -s '"${TMUX_SESSION}"'; echo "tmux is not installed on this server, so this is a normal session."; exec "$SHELL" -l'
+
+connect() {  # connect <server> [tmux]
+  local HOST="$1" WANT_TMUX="$2" TAGS MODE=ssh STATUS
+  [[ -n ${HOST} ]] || fail "Which server? Run hosts to pick one."
+  TAGS="$(hostTags "${HOST}")"
+  [[ ${TAGS} == *mosh* ]] && MODE=mosh
+  [[ ${TAGS} == *tmux* ]] && WANT_TMUX=1
+  if [[ ${MODE} == mosh ]] && ! command -v mosh &> /dev/null; then
+    echo -e "${YELLOW}mosh isn't installed here (pkg install mosh), so using ssh.${RESET}"
+    MODE=ssh
+  fi
+
+  echo -e "Connecting to ${BOLD}${HOST}${RESET}..."
+  if [[ ${MODE} == mosh ]]; then
+    if [[ -n ${WANT_TMUX} ]]; then
+      run mosh --experimental-remote-ip=remote "${HOST}" -- sh -c "${REMOTE_TMUX}"
+    else
+      run mosh --experimental-remote-ip=remote "${HOST}"
+    fi
+    STATUS=$?
+    if (( STATUS != 0 )); then
+      echo -e "${YELLOW}If it said mosh-server wasn't found, install mosh on the server too, or turn mosh off for this server with hostedit.${RESET}"
+    fi
+  else
+    if [[ -n ${WANT_TMUX} ]]; then
+      run ssh -t "${HOST}" "${REMOTE_TMUX}"
+    else
+      run ssh "${HOST}"
+    fi
+    STATUS=$?
+  fi
+  return "${STATUS}"
+}
+
+validName() { [[ $1 =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]]; }
+
+# hostadd                      ask questions
+# hostadd <name> [user@]address[:port] [--mosh] [--tmux] [--key FILE] [--no-button]
+hostAdd() {
+  local NAME="" ADDRESS="" USER_NAME="" PORT="" IDENTITY="" MOSH="" TMUX_ON="" BUTTON=1 TAGS INTERACTIVE=""
+  if [[ -n $1 ]]; then
+    NAME="$1"; shift
+    ADDRESS="$1"; shift
+    while [[ -n $1 ]]; do
+      case "$1" in
+        --mosh) MOSH=1 ;;
+        --tmux) TMUX_ON=1 ;;
+        --key) IDENTITY="$2"; shift ;;
+        --no-button) BUTTON="" ;;
+        *) fail "Unknown option '$1'." ;;
+      esac
+      shift
+    done
+    [[ ${ADDRESS} == *@* ]] && { USER_NAME="${ADDRESS%%@*}"; ADDRESS="${ADDRESS#*@}"; }
+    [[ ${ADDRESS} == *:* ]] && { PORT="${ADDRESS##*:}"; ADDRESS="${ADDRESS%:*}"; }
+  else
+    INTERACTIVE=1
+    echo -e "${BOLD}Save a server${RESET} (press Enter to accept the part in [brackets])\n"
+    read -r -p "Name for it, like home or vps: " NAME
+    read -r -p "Address (IP or domain): " ADDRESS
+    read -r -p "Your username on the server: " USER_NAME
+    read -r -p "Port [22]: " PORT
+    if [[ -f ${KEY} ]] && ask "Log in with your SSH key?" y; then IDENTITY="${KEY}"; fi
+    if ask "Use mosh? It stays connected when your network changes (the server needs mosh too)" n; then MOSH=1; fi
+    if ask "Open a tmux session on the server, so a dropped connection loses nothing?" n; then TMUX_ON=1; fi
+    ask "Add a home screen button (needs Termux:Widget)?" y || BUTTON=""
+  fi
+
+  validName "${NAME}" || fail "Use letters, numbers, dots, dashes or underscores for the name, like home-pc."
+  [[ -n ${ADDRESS} && ${ADDRESS} != *" "* ]] || fail "The address can't be empty or contain spaces."
+  [[ -z ${PORT} || ${PORT} =~ ^[0-9]+$ ]] || fail "The port must be a number."
+  isSaved "${NAME}" && fail "There's already a server called ${NAME}. Pick another name, or remove it first: hostrm ${NAME}"
+
+  setup
+  TAGS="$(echo "${MOSH:+mosh} ${TMUX_ON:+tmux}" | xargs)"
+  {
+    echo ""
+    echo "# airier: ${TAGS}"
+    echo "Host ${NAME}"
+    echo "  HostName ${ADDRESS}"
+    [[ -n ${USER_NAME} ]] && echo "  User ${USER_NAME}"
+    [[ -n ${PORT} && ${PORT} != 22 ]] && echo "  Port ${PORT}"
+    [[ -n ${IDENTITY} ]] && echo "  IdentityFile ${IDENTITY}"
+  } >> "${HOSTS_FILE}"
+  [[ -n ${BUTTON} ]] && makeButton "${NAME}"
+
+  ok "Saved ${NAME}. Connect with: hosts ${NAME}"
+  [[ -n ${BUTTON} ]] && echo "  Home screen button: SSH/${NAME} in the Termux:Widget list"
+  [[ -n ${MOSH} ]] && ! command -v mosh &> /dev/null && echo "  Install mosh here first: pkg install mosh"
+  if [[ -n ${IDENTITY} && -n ${INTERACTIVE} ]] && ask "Copy your key to ${NAME} now, so it stops asking for the password?" y; then
+    keyCopy "${NAME}"
+  fi
+  return 0
+}
+
+hostRemove() {
+  local NAME="$1"
+  [[ -n ${NAME} ]] || fail "Which one? hostrm <name>. Your servers: $(hostNames | xargs)"
+  grep -qE "^Host ${NAME}\$" "${HOSTS_FILE}" 2> /dev/null \
+    || fail "${NAME} isn't a server saved with hostadd. Edit ~/.ssh/config to change your own entries."
+  ssh -O exit "${NAME}" &> /dev/null
+  awk -v h="${NAME}" 'BEGIN { RS = ""; ORS = "\n\n" } $0 !~ ("(^|\n)Host " h "(\n|$)")' "${HOSTS_FILE}" > "${HOSTS_FILE}.new" \
+    && mv -f "${HOSTS_FILE}.new" "${HOSTS_FILE}"
+  chmod 600 "${HOSTS_FILE}"
+  rm -f "${SHORTCUT_DIR}/${NAME}"
+  rmdir "${SHORTCUT_DIR}" 2> /dev/null
+  ok "Removed ${NAME}."
+}
+
+makeButton() {
+  mkdir -p "${SHORTCUT_DIR}"
+  cat > "${SHORTCUT_DIR}/$1" <<EOF
+#!/data/data/com.termux/files/usr/bin/bash
+# Termux:Widget button made by hostadd: connect to $1.
+[[ -f ~/.config/mytermux/login/passwd ]] && { bash ~/.scripts/system/login.sh || exit 1; }
+export PATH="\$HOME/.local/bin:\$PATH"
+exec airier-ssh connect "$1"
+EOF
+  chmod 700 "${SHORTCUT_DIR}/$1"
+}
+
+# --- keys -------------------------------------------------------------------
+
+ensureKey() {
+  [[ -f ${KEY} ]] && return 0
+  mkdir -p "${SSH_DIR}" && chmod 700 "${SSH_DIR}"
+  echo -e "${BOLD}Making your SSH key${RESET} (ed25519, the modern kind)."
+  echo "It asks for a passphrase. That protects the key if someone gets your"
+  echo "phone, and you type it only once each time Termux starts. Press Enter"
+  echo "twice for no passphrase."
+  ssh-keygen -t ed25519 -a 64 -C "airierTermux $(whoami)@phone $(date +%Y-%m-%d)" -f "${KEY}" \
+    || fail "Couldn't make the key."
+}
+
+keyShow() {
+  ensureKey
+  echo -e "\nYour public key. It's safe to share; the private part stays on the phone:\n"
+  cat "${KEY}.pub"
+  if command -v termux-clipboard-set &> /dev/null && timeout 5 termux-clipboard-set < "${KEY}.pub" 2> /dev/null; then
+    echo -e "\nCopied to the clipboard."
+  fi
+  echo -e "\nNext: sshkey copy <server> to log in with it, or sshkey github for GitHub."
+}
+
+keyCopy() {
+  [[ -n $1 ]] || fail "Which server? sshkey copy <name or user@address>"
+  ensureKey
+  echo "Enter your password for $1 one last time:"
+  if command -v ssh-copy-id &> /dev/null; then
+    ssh-copy-id -i "${KEY}.pub" "$1"
+  else
+    ssh "$1" 'umask 077; mkdir -p ~/.ssh && cat >> ~/.ssh/authorized_keys' < "${KEY}.pub"
+  fi || fail "Couldn't copy the key to $1."
+  ok "Done. $1 now lets you in with your key."
+}
+
+keyGitHub() {
+  ensureKey
+  command -v gh &> /dev/null || fail "GitHub CLI isn't installed: pkg install gh"
+  if ! gh auth status &> /dev/null; then
+    echo "Sign in to GitHub first:"
+    gh auth login || fail "Not signed in."
+  fi
+  gh ssh-key add "${KEY}.pub" --title "airierTermux phone ($(date +%Y-%m-%d))" \
+    || fail "Couldn't add the key. If GitHub needs permission, run: gh auth refresh -h github.com -s admin:public_key
+  then try again."
+  ok "Added to GitHub. Test it with: ssh -T git@github.com"
+}
+
+key() {
+  case "$1" in
+    ""|show) keyShow ;;
+    copy)    shift; keyCopy "$@" ;;
+    github)  keyGitHub ;;
+    *)       fail "Use: sshkey, sshkey copy <server> or sshkey github" ;;
+  esac
+}
+
+# --- keyboard bar -----------------------------------------------------------
+
+keys() {  # keys [ssh|edit] [--quiet]
+  local WANT="$1" CURRENT FILE
+  CURRENT="$(cat "${KEYS_DIR}/used.log" 2> /dev/null)"
+  [[ -n ${WANT} && ${WANT} != --quiet ]] || WANT="$([[ ${CURRENT} == ssh ]] && echo edit || echo ssh)"
+  FILE="${KEYS_DIR}/${WANT}.keys"
+  [[ -f ${FILE} ]] || fail "No keyboard layout called '${WANT}'. Use: chkeys ssh or chkeys edit"
+  [[ -f ${PROPERTIES} ]] || fail "Can't find ${PROPERTIES}."
+
+  awk -v layout="${FILE}" '
+    /^extra-keys[ ]*=/ { while ((getline line < layout) > 0) print line; skip = 1; done = 1; next }
+    skip && /^\]/ { skip = 0; next }
+    !skip
+    END { if (!done) { while ((getline line < layout) > 0) print line } }' "${PROPERTIES}" > "${PROPERTIES}.new" \
+    && mv -f "${PROPERTIES}.new" "${PROPERTIES}"
+  echo "${WANT}" > "${KEYS_DIR}/used.log"
+  command -v termux-reload-settings &> /dev/null && termux-reload-settings
+  [[ $* == *--quiet* ]] && return 0
+  if [[ ${WANT} == ssh ]]; then
+    ok "Keyboard bar: servers (^C ^D ^R ^Z CLR TMUX, and | ~ - / * >). Back with: chkeys"
+  else
+    ok "Keyboard bar: editing (SAVE UNDO COPY PASTE FIND ALL). Server keys with: chkeys"
+  fi
+}
+
+# --- SSH into the phone -----------------------------------------------------
+
+phoneIp() {
+  local IP
+  IP="$(ifconfig wlan0 2> /dev/null | awk '/inet / { print $2; exit }')"
+  [[ -z ${IP} ]] && IP="$(ip -4 addr show wlan0 2> /dev/null | awk '/inet / { sub(/\/.*/, "", $2); print $2; exit }')"
+  if [[ -z ${IP} ]] && command -v termux-wifi-connectioninfo &> /dev/null; then
+    IP="$(timeout 5 termux-wifi-connectioninfo 2> /dev/null | sed -n 's/.*"ip": *"\([0-9.]*\)".*/\1/p')"
+  fi
+  [[ ${IP} == 0.0.0.0 ]] && IP=""
+  echo "${IP}"
+}
+
+phone() {
+  local PORT IP
+  PORT="$(grep -m1 -E '^Port ' "${PREFIX}/etc/ssh/sshd_config" 2> /dev/null | awk '{ print $2 }')"
+  PORT="${PORT:-8022}"
+  case "$1" in
+    on)
+      command -v sshd &> /dev/null || fail "The SSH server isn't installed: pkg install openssh"
+      if [[ ! -s ${SSH_DIR}/authorized_keys && ! -f ${HOME}/.termux_authinfo ]]; then
+        echo "Your PC needs a way in. The easiest is a password for Termux."
+        if ask "Set a Termux password now?" y; then
+          passwd || fail "The password wasn't set."
+        else
+          echo "Then add your PC's public key to ~/.ssh/authorized_keys before connecting."
+        fi
+      fi
+      pgrep -x sshd &> /dev/null || sshd || fail "Couldn't start the SSH server."
+      wakeOn phonessh
+      IP="$(phoneIp)"
+      ok "This phone accepts SSH now. On your PC, run:"
+      echo -e "\n    ${BOLD}ssh -p ${PORT} $(whoami)@${IP:-PHONE-IP}${RESET}\n"
+      [[ -z ${IP} ]] && echo "  Replace PHONE-IP with the phone's IP: Android Settings → Wi-Fi → your network."
+      echo "  The PC must be on the same Wi-Fi. A wake lock keeps it reachable."
+      echo "  Turn it off when you're done: phonessh off"
+      ;;
+    off)
+      pkill -x sshd &> /dev/null
+      wakeOff phonessh
+      ok "SSH server stopped. Nobody can log in to the phone now."
+      ;;
+    ""|status)
+      if pgrep -x sshd &> /dev/null; then
+        IP="$(phoneIp)"
+        echo -e "SSH server: ${GREEN}on${RESET}. From your PC: ssh -p ${PORT} $(whoami)@${IP:-PHONE-IP}"
+      else
+        echo "SSH server: off. Turn it on with: phonessh on"
+      fi
+      ;;
+    *) fail "Use: phonessh on, phonessh off or phonessh status" ;;
+  esac
+}
+
+# --- main -------------------------------------------------------------------
+
+main() {
+  case "$1" in
+    setup)    setup ;;
+    unsetup)  unsetup ;;
+    run)      shift; run "$@" ;;
+    hosts)    shift; pick "$@" ;;
+    connect)  shift; connect "$@" ;;
+    mux)      shift; [[ -n $1 ]] || fail "Which server? sshmux <server>"; connect "$1" tmux ;;
+    info)     shift; info "$@" ;;
+    hostnames) hostNames ;;
+    add)      shift; hostAdd "$@" ;;
+    rm)       shift; hostRemove "$@" ;;
+    key)      shift; key "$@" ;;
+    keys)     shift; keys "$@" ;;
+    phone)    shift; phone "$@" ;;
+    ""|help|-h|--help) sed -n '3,19p' "$0" | sed 's/^# \{0,1\}//' ;;
+    *) fail "Unknown command '$1'. See: airier-ssh help" ;;
+  esac
+}
+
+main "$@"; exit $?

@@ -33,6 +33,7 @@ KEEP=(
   .config/mytermux/fonts/used.log
   .config/mytermux/zsh/used.log
   .config/mytermux/editor/used.log
+  .config/mytermux/keys/used.log
   .config/mytermux/login/passwd
 )
 
@@ -114,6 +115,12 @@ update() {
   if [[ -n ${ZSH_THEME_LINE} ]]; then
     sed -i "s|^ZSH_THEME=.*|${ZSH_THEME_LINE}|" "${HOME}/.zshrc"
   fi
+  # The new termux.properties has the editing keys; put back the server keys
+  # if you were using them, and refresh the SSH defaults.
+  if [[ $(cat "${HOME}/.config/mytermux/keys/used.log" 2> /dev/null) == ssh ]]; then
+    bash "${HOME}/.local/bin/airier-ssh" keys ssh --quiet
+  fi
+  bash "${HOME}/.local/bin/airier-ssh" setup
 
   local MISSING=()
   for PACKAGE in "${PACKAGES[@]}"; do
@@ -338,6 +345,9 @@ uninstall() {
       echo "  restored ${ITEM}"
     fi
   done
+
+  step "Keeping your SSH servers and keys"
+  bash "${REPO}/.local/bin/airier-ssh" unsetup
 
   step "Switching back to bash"
   command -v chsh &> /dev/null && chsh -s bash
