@@ -32,7 +32,15 @@ function getClientBase() {
 }
 
 function getModel() {
-  model="$(getprop ro.product.brand) $(getprop ro.product.model)"
+  local BRAND MODEL
+  BRAND="$(getprop ro.product.brand)"
+  MODEL="$(getprop ro.product.model)"
+  # Many phones already start the model with the brand: "Infinix X6850".
+  if [[ ${MODEL,,} == "${BRAND,,}"* ]]; then
+    model="${MODEL}"
+  else
+    model="${BRAND} ${MODEL}"
+  fi
 }
 
 function getDistro() {
@@ -40,24 +48,18 @@ function getDistro() {
 }
 
 function getKernel() {
-  kernel="$(uname -r)"
+  # 6.12.58-android16-6-g59d8713... is mostly build details: keep the
+  # version and the Android branch.
+  kernel="$(uname -r | cut -d- -f1-2)"
 }
 
 function getTotalPackages() {
-  package_manager="$(which {apt,dpkg} 2>/dev/null | grep -v "not found" | awk -F/ 'NR==1{print $NF}')"
-  case "${package_manager}" in
-    "apt" )
-      packages=$(apt list --installed 2>/dev/null | wc -l)
-    ;;
-    
-    "dpkg" )
-      packages=$(dpkg-query -l | wc -l)
-    ;;
-    
-    "" )
-      packages="Unknown"
-    ;;
-  esac
+  # `which` isn't installed on Termux, so ask dpkg directly.
+  if command -v dpkg-query &> /dev/null; then
+    packages="$(dpkg-query -f '.\n' -W 2> /dev/null | wc -l) (dpkg)"
+  else
+    packages="Unknown"
+  fi
 }
 
 function getShell() {
@@ -65,7 +67,8 @@ function getShell() {
 }
 
 function getUptime() {
-  uptime="$(uptime --pretty | sed 's/up//')"
+  # "up 1 day, 8 hours, 27 minutes" -> "1d 8h 27m", to fit a phone screen.
+  uptime="$(uptime --pretty | sed -E 's/^up //; s/ weeks?/w/; s/ days?/d/; s/ hours?/h/; s/ minutes?/m/; s/,//g')"
 }
 
 function getMemoryUsage() {
@@ -79,15 +82,29 @@ function getMemoryUsage() {
 }
 
 function getDiskUsage() {
-  _MOUNTED_ON="/data"
-  _GREP_ONE_ROW="$(df -h | grep ${_MOUNTED_ON})"
-  _SIZE="$(echo ${_GREP_ONE_ROW} | awk '{print $2}')"
-  _USED="$(echo ${_GREP_ONE_ROW} | awk '{print $3}')"
-  _AVAIL="$(echo ${_GREP_ONE_ROW} | awk '{print $4}')"
-  _USE="$(echo ${_GREP_ONE_ROW} | awk '{print $5}' | sed 's/%//')"
-  _MOUNTED="$(echo ${_GREP_ONE_ROW} | awk '{print $6}')"
+  # The partition Termux lives on. Android 16 hides most other mounts, so
+  # grepping df's full list finds nothing there.
+  storage="$(df -hP "${HOME}" 2> /dev/null | awk 'NR == 2 { print $3 " / " $2 " (" $5 ")" }')"
+  [[ -n ${storage} ]] || storage="Unknown"
+}
 
-  storage="${_USED}B / ${_SIZE}B = ${_AVAIL}B (${_USE}%)"
+# Values longer than the space beside the picture would wrap into it.
+function fitValues() {
+  local COLS="${COLUMNS}" ROOM VAR VALUE
+  [[ -n ${COLS} ]] || COLS="$(stty size < /dev/tty 2> /dev/null | cut -d' ' -f2)"
+  # 35 columns of picture and labels, and one spare so nothing wraps.
+  ROOM=$(( ${COLS:-80} - 36 ))
+  (( ROOM < 8 )) && ROOM=8
+  for VAR in model os kernel packages shell uptime memory storage; do
+    VALUE="${!VAR}"
+    (( ${#VALUE} > ROOM )) && printf -v "${VAR}" '%s…' "${VALUE:0:$(( ROOM - 1 ))}"
+  done
+  # The title line has 28 columns before it, and one spare.
+  local TITLE_ROOM=$(( ${COLS:-80} - 29 ))
+  VALUE="${codename}@${client_base}"
+  if (( ${#VALUE} > TITLE_ROOM )); then
+    client_base="${client_base:0:$(( TITLE_ROOM - ${#codename} - 2 ))}…"
+  fi
 }
 
 function main() {
@@ -101,6 +118,7 @@ function main() {
   getUptime
   getMemoryUsage
   getDiskUsage
+  fitValues
 }
 
 main
@@ -114,7 +132,7 @@ echo -e "  ┃          ${c3}•${c8}_${c3}•${c0}         ┃  ${c2}os${c0}   
 echo -e "  ┃          ${c8}${c0}${c9}oo${c0}${c8}|${c0}         ┃  ${c7}ker${c0}    ${kernel}"
 echo -e "  ┃         ${c8}/${c0}${c10} ${c0}${c8}'\'${c0}        ┃  ${c4}pkgs${c0}   ${packages}"
 echo -e "  ┃        ${c9}(${c0}${c8}\_;/${c0}${c9})${c0}        ┃  ${c5}sh${c0}     ${shell}"
-echo -e "  ┃                      ┃  ${c6}up${c0}    ${uptime}"
+echo -e "  ┃                      ┃  ${c6}up${c0}     ${uptime}"
 echo -e "  ┃   android ${c1}${c0} termux   ┃  ${c1}ram${c0}    ${memory}"
 echo -e "  ┃                      ┃  ${c2}disk${c0}   ${storage}"
 echo -e "  ┗━━━━━━━━━━━━━━━━━━━━━━┛  ${c1}━━━${c2}━━━${c3}━━━${c4}━━━${c5}━━━${c6}━━━${c7}━━━"
