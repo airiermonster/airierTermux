@@ -34,6 +34,7 @@ function main() {
   utility
 
   mainAlert
+  startShell
 
 }
 

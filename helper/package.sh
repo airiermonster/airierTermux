@@ -7,6 +7,22 @@ PACKAGES=(
   unzip wget zsh
 )
 
+# Print "name version download-size unit installed-size unit" per package.
+function packageInfo() {
+
+  apt show "$@" 2> /dev/null | awk '
+    /^Package:/        { name = $2 }
+    /^Version:/        { version = $2 }
+    /^Download-Size:/  { download = $2; download_unit = $3; gsub(/,/, "", download) }
+    /^Installed-Size:/ { installed = $2; installed_unit = $3; gsub(/,/, "", installed) }
+    /^$/ {
+      if (name) print name, version, download, download_unit, installed, installed_unit
+      name = version = download = download_unit = installed = installed_unit = ""
+    }
+    END { if (name) print name, version, download, download_unit, installed, installed_unit }'
+
+}
+
 function packages() {
 
   setCursor off
@@ -26,16 +42,20 @@ function packages() {
     ┃      Package Name              Version             Download           Installed     ┃
     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛"
 
+  # One apt call for every package instead of six per package. Keep only
+  # the first (newest) entry when a package lists several versions.
+  declare -A PACKAGE_INFO
+  while read -r NAME REST; do
+    [[ -z "${PACKAGE_INFO[$NAME]}" ]] && PACKAGE_INFO[$NAME]="${REST}"
+  done < <(packageInfo "${PACKAGES[@]}")
+
   for PACKAGE in "${PACKAGES[@]}"; do
 
-    PACKAGE_NAME=$(apt show $PACKAGE 2> /dev/null | grep Package: | awk '{print $2}')
-    VERSION=$(apt show $PACKAGE 2> /dev/null | grep Version: | awk '{print $2}')
+    # A name apt could not resolve in the batch gets one more try on its own.
+    [[ -z "${PACKAGE_INFO[$PACKAGE]}" ]] && PACKAGE_INFO[$PACKAGE]="$(packageInfo "${PACKAGE}" | head -n 1 | cut -d' ' -f2-)"
 
-    DOWNLOAD_SIZE=$(apt show $PACKAGE 2> /dev/null | grep Download-Size: | awk '{print $2}')
-    INSTALLED_SIZE=$(apt show $PACKAGE 2> /dev/null | grep Installed-Size: | awk '{print $2}')
-
-    UNIT_DOWNLOAD_SIZE=$(apt show $PACKAGE 2> /dev/null | grep Download-Size: | awk '{print $3}')
-    UNIT_INSTALLED_SIZE=$(apt show $PACKAGE 2> /dev/null | grep Installed-Size: | awk '{print $3}')
+    PACKAGE_NAME=${PACKAGE}
+    read -r VERSION DOWNLOAD_SIZE UNIT_DOWNLOAD_SIZE INSTALLED_SIZE UNIT_INSTALLED_SIZE <<< "${PACKAGE_INFO[$PACKAGE]}"
 
     printf  "    ┃      ${COLOR_SUCCESS}%-13s${COLOR_BASED}          ${COLOR_WARNING}%10s${COLOR_BASED}              ${COLOR_WARNING}%-4s${COLOR_BASED} %-2s             ${COLOR_WARNING}%-4s${COLOR_BASED} %-2s     ┃\n" $PACKAGE_NAME $VERSION ${DOWNLOAD_SIZE} "${UNIT_DOWNLOAD_SIZE}" ${INSTALLED_SIZE} "${UNIT_INSTALLED_SIZE}"
     echo -e "    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛"
@@ -80,22 +100,21 @@ function installPackages() {
 
   echo -e "\n‏‏‎‏‏‎ ‎ ‎‏‏‎  ‎📦 Downloading Packages\n"
 
+  # Install everything in one apt run: one dependency check and one download
+  # pass instead of one per package.
+  start_animation "       Installing ${COLOR_WARNING}'${COLOR_SUCCESS}${#PACKAGES[@]} packages${COLOR_WARNING}'${COLOR_BASED} ..."
+  pkg i -y "${PACKAGES[@]}" &> /dev/null
+  stop_animation $?
+
   for PACKAGE in "${PACKAGES[@]}"; do
 
-    start_animation "       Installing ${COLOR_WARNING}'${COLOR_SUCCESS}${PACKAGE}${COLOR_WARNING}'${COLOR_BASED} ..."
-
-    pkg i -y $PACKAGE &>/dev/null
-    THIS_PACKAGE=$(pkg list-installed $PACKAGE 2> /dev/null | tail -n 1)
-    CHECK_PACKAGE=${THIS_PACKAGE%/*}
-
-    if [[ $CHECK_PACKAGE == $PACKAGE ]]; then
-
-      stop_animation $? || exit 1
-
-    else
-
+    # If the batch stopped early (a package missing from the mirror, say),
+    # install the rest one at a time.
+    if ! dpkg -s "${PACKAGE}" &> /dev/null; then
+      start_animation "       Retrying ${COLOR_WARNING}'${COLOR_SUCCESS}${PACKAGE}${COLOR_WARNING}'${COLOR_BASED} ..."
+      pkg i -y "${PACKAGE}" &> /dev/null
+      dpkg -s "${PACKAGE}" &> /dev/null
       stop_animation $?
-
     fi
 
   done

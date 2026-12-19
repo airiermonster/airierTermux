@@ -22,7 +22,6 @@ function dotFiles() {
   setCursor off
 
   echo -e "\n‏‏‎‏‏‎ ‎ ‎‏‏‎  ‎📦 Getting Information Dotfiles"
-  sleep 2s
 
   echo -e "
     ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
@@ -47,12 +46,11 @@ function backupDotFiles() {
 
   echo -e "‏‏‎‏‏‎ ‎ ‎‏‏‎  ‎📦 Backup Dotfiles"
   echo -e ""
-  sleep 2s
 
   for BACKUP_DOTFILE in "${BACKUP_DOTFILES[@]}"; do
 
     start_animation "       Backup ${COLOR_WARNING}'${COLOR_SUCCESS}${BACKUP_DOTFILE}${COLOR_WARNING}'${COLOR_BASED} ..."
-    sleep 1s
+    sleep 0.2
 
     if [[ -d "$HOME/$BACKUP_DOTFILE" || -f "$HOME/$BACKUP_DOTFILE" ]]; then
 

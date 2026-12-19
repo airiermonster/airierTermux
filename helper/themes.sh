@@ -17,7 +17,6 @@ function zshTheme() {
   setCursor off
 
   echo -e "\n‏‏‎‏‏‎ ‎ ‎‏‏‎  ‎📦 Getting Information ZSH Theme"
-  sleep 2s
 
   # echo -e "
   #   ╭─────────────────────────────────────────────────────────╮
@@ -55,7 +54,7 @@ function installZshTheme() {
   for ZSH_CUSTOM_THEME in "${ZSH_CUSTOM_THEMES[@]}"; do
 
     start_animation "       Installing ${COLOR_WARNING}'${COLOR_SUCCESS}${ZSH_CUSTOM_THEME}${COLOR_WARNING}'${COLOR_BASED} ..."
-    sleep 2s
+    sleep 0.2
     cp $(pwd)/${PATHDIR}/${ZSH_CUSTOM_THEME} $HOME/${PATHDIR}/${ZSH_CUSTOM_THEME}
 
     if [ -f $HOME/$PATHDIR/$ZSH_CUSTOM_THEME ]; then

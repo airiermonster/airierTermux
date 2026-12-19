@@ -52,7 +52,6 @@ function repositories() {
   setCursor off
 
   echo -e "‏‏‎‏‏‎ ‎ ‎‏‏‎  ‎📦 Getting Information Repository"
-  sleep 2s
 
   echo -e "
     ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
@@ -78,7 +77,6 @@ function cloneRepository() {
   setCursor off
 
   echo -e "\n‏‏‎‏‏‎ ‎ ‎‏‏‎  ‎📦 Clone or Downloading Repository\n"  
-  sleep 2s
 
   for ((i=0; i<${#REPOSITORY_LINKS[@]}; i++)); do
 

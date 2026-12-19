@@ -4,7 +4,7 @@ MYTERMUX_VERSION="1.0.0"
 
 function alertFinish() {
 
-  echo -e "‏‏‎‏‏‎\n    ‎‏‏‎⚠️ Installation Finish, but you need restart Termux to clear setup\n"
+  echo -e "\n    ✅ airierTermux v${MYTERMUX_VERSION} is installed. Opening your new shell...\n"
 
 }
 
@@ -24,10 +24,30 @@ function alertTorch() {
 }
 
 
+# Remember where the repo lives so `airier update` can find it later.
+function saveRepoPath() {
+
+  mkdir -p "${HOME}/.config/mytermux"
+  pwd > "${HOME}/.config/mytermux/repo.path"
+
+}
+
 function mainAlert() {
 
+  saveRepoPath
   alertFinish
-  alertNotification
-  alertTorch
+  alertNotification &> /dev/null
+  alertTorch &> /dev/null
+
+}
+
+# Replace the installer with the new zsh so the setup is live right away,
+# no Termux restart needed. New sessions start in zsh too (chsh above).
+function startShell() {
+
+  cd "${HOME}"
+  # Count the new zsh as a fresh session so the fetch screen shows.
+  export SHLVL=0
+  exec zsh -l
 
 }
