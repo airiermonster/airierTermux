@@ -1,5 +1,4 @@
 extra-keys = [ \
-    [{macro: "CTRL c", display: "^C"}, {macro: "CTRL d", display: "^D"}, {macro: "CTRL r", display: "^R"}, {macro: "CTRL z", display: "^Z"}, {macro: "CTRL a", display: "^A"}, {macro: "CTRL l", display: "CLR"}, {macro: "CTRL b", display: "TMUX"}, 'PGUP', 'PGDN'], \
-    ['ESC', 'CTRL', 'ALT', 'TAB', {key: KEYBOARD, popup: DRAWER}, 'HOME', {key: UP, display: "▲"}, 'END', {key: 'F1', popup: 'DELETE'}], \
-    [{key: '|', popup: '&'}, {key: '~', popup: '`'}, {key: '-', popup: '_'}, {key: '/', popup: 'BACKSLASH'}, {key: '*', popup: '#'}, {key: '>', popup: '<'}, {key: LEFT, display: "◀"}, {key: DOWN, display: "▼"}, {key: RIGHT, display: "▶"}] \
+    [{key: ESC, popup: KEYBOARD}, {macro: "CTRL c", display: "^C", popup: {macro: "CTRL d", display: "^D"}}, {macro: "CTRL r", display: "^R", popup: {macro: "CTRL z", display: "^Z"}}, {macro: "CTRL b", display: "TMUX", popup: {macro: "CTRL a", display: "^A"}}, {key: UP, display: "▲", popup: PGUP}, {macro: "CTRL l", display: "CLR", popup: '~'}, {key: '/', popup: 'BACKSLASH'}], \
+    ['TAB', 'CTRL', 'ALT', {key: LEFT, display: "◀", popup: HOME}, {key: DOWN, display: "▼", popup: PGDN}, {key: RIGHT, display: "▶", popup: END}, {key: '-', popup: '|'}] \
 ]
