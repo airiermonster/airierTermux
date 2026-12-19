@@ -3,6 +3,35 @@
 All changes airierTermux makes to the original
 [myTermux](https://github.com/mayTermux/myTermux) by xShin.
 
+## 1.4.1 (19 December 2026)
+
+Fixes for problems found installing on a phone.
+
+### Fixed
+
+- `permission denied: airier` at startup: the `airier` command was saved
+  without its executable flag. The installer and `airier update` now make
+  everything in `~/.local/bin` runnable, and the `airier` shortcut runs it
+  through bash so this can't happen again.
+- Package downloads failed as a batch because Termux disabled
+  `awesomeshot`. It's removed, and the installer now skips any package the
+  mirror doesn't have instead of failing the whole batch.
+- The installer could stall after "Opening your new shell". Neovim's
+  plugin install and the notifications no longer use the keyboard, and the
+  terminal is reset before zsh starts.
+- On a phone-width screen the progress lines wrapped and broke apart. They
+  now always fit on one line.
+- Files that a fresh Termux doesn't have yet showed `FAILED` during the
+  backup step. They show `SKIPPED`.
+- curl's row in the package list was misaligned.
+- rxfetch: long values wrapped into the picture, the package count said
+  "Unknown", disk use was blank on Android 16, the brand showed twice and
+  the `up` line was out of line.
+- The keyboard bar's top row had 8 keys and the others 9, so the columns
+  didn't line up. Every row now has 9 (CUT added; ^A on the server keys).
+- Arrow keys showed as `ij`, `IJ` and `ʼn` on phones whose font draws the
+  arrow characters wrongly. They're now ▲ ◀ ▼ ▶.
+
 ## 1.4.0 (19 December 2026)
 
 ### Added

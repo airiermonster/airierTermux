@@ -165,6 +165,7 @@ The installer installs anything else it needs (`bc`, `curl`) by itself.
 ### Removed
 
 - The music player (mpd, mpc, ncmpcpp) and clang.
+- awesomeshot, which Termux no longer offers.
 - neofetch, which stopped being maintained in 2024. `neo` and `neofetch` now run fastfetch.
 - zsh-autocomplete, bgnotify (it can't notify on Termux) and tmux-themepack.
 
@@ -223,7 +224,7 @@ If you give the key a passphrase, you type it once and it's remembered until Ter
 
 **Never lose your work:** answer yes to tmux in `hostadd` (or connect with `sshmux home`), and you land in a tmux session on the server. If the connection drops, connect again and you're back exactly where you were. The server needs tmux; without it you just get a normal session.
 
-**A keyboard bar for servers:** `chkeys` swaps the keyboard bar to server keys: ^C, ^D, ^R, ^Z, CLR (clear) and TMUX (tmux's Ctrl+b) on top, and `|` `~` `-` `/` `*` `>` on the bottom row (swipe up for `&` `` ` `` `_` `\` `#` `<`). Run `chkeys` again to get the editing keys back. Updates keep your choice.
+**A keyboard bar for servers:** `chkeys` swaps the keyboard bar to server keys: ^C, ^D, ^R, ^Z, ^A (start of line, or the screen prefix), CLR (clear) and TMUX (tmux's Ctrl+b) on top, and `|` `~` `-` `/` `*` `>` on the bottom row (swipe up for `&` `` ` `` `_` `\` `#` `<`). Run `chkeys` again to get the editing keys back. Updates keep your choice.
 
 **Log in to the phone from your PC:**
 
@@ -269,11 +270,11 @@ The extra keys above the keyboard have three rows:
 
 | Row | Keys |
 | --- | --- |
-| Top | **SAVE, UNDO, COPY, PASTE, FIND, ALL, PGUP, PGDN**: one-tap editing. Swipe up on SAVE for redo, and on PASTE to paste from the Android clipboard |
-| Middle | ESC, CTRL, ALT, TAB, keyboard/drawer, HOME, ↑, END, F1 (swipe up for DELETE) |
-| Bottom | `{}` `()` `[]` `$` `\` `/` ←, ↓, → |
+| Top | **SAVE, UNDO, CUT, COPY, PASTE, FIND, ALL, PGUP, PGDN**: one-tap editing. Swipe up on SAVE for redo, and on PASTE to paste from the Android clipboard |
+| Middle | ESC, CTRL, ALT, TAB, keyboard/drawer, HOME, ▲, END, F1 (swipe up for DELETE) |
+| Bottom | `{}` `()` `[]` `$` `\` `/` ◀, ▼, ▶ |
 
-In the shell, COPY sends Ctrl+C, which stops a running command. Change the keys with `termconf`.
+Every row has nine keys, so the columns line up. The arrows are drawn as ▲ ◀ ▼ ▶ because some phones' fonts show the usual arrow characters wrongly. In the shell, COPY sends Ctrl+C, which stops a running command. Change the keys with `termconf`.
 
 ### Handy commands
 
@@ -404,7 +405,7 @@ It checks the Termux app, packages, your shell and plugins, the font and colors,
 | SSH | `openssh`, `mosh` |
 | Downloads and archives | `curl`, `wget`, `unzip` |
 | System info | `fastfetch`, `termux-api` |
-| Screenshots | `awesomeshot`, `imagemagick` |
+| Images | `imagemagick` |
 
 zsh plugins: history search with fzf (Ctrl+R), suggestions as you type, and syntax highlighting. Neovim with NvChad is set up only if you say yes during install.
 

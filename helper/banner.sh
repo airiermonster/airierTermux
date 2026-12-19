@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-VERSION="1.4.0"
+VERSION="1.4.1"
 BUILD_DATE="19 December 2026"
 AUTHOR="Maximillian"
 

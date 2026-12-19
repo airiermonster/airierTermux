@@ -208,10 +208,10 @@ stub dpkg-query 'case "$*" in *" zsh"|*" git") echo "install ok installed" ;; es
 DOC="$(HOME="${DHOME}" bash "${REPO}/.local/bin/airier" doctor 2>&1)"
 DOC_STATUS=$?
 NOT_INSTALLED="$(grep "Not installed:" <<< "${DOC}")"
-check "doctor lists packages that aren't installed" '[[ $NOT_INSTALLED == *"Not installed: awesomeshot"* && " $NOT_INSTALLED " != *" git "* ]]'
+check "doctor lists packages that aren't installed" '[[ $NOT_INSTALLED == *"Not installed: bat"* && " $NOT_INSTALLED " != *" git "* ]]'
 check "doctor finds a missing oh-my-zsh" '[[ $DOC == *"oh-my-zsh is missing"* ]]'
 check "doctor says it's broken with its exit code" '(( DOC_STATUS == 1 ))'
-check "doctor offers the fixes" '[[ $DOC == *"doctor --fix can do this for you: "*"pkg install -y awesomeshot"* ]]'
+check "doctor offers the fixes" '[[ $DOC == *"doctor --fix can do this for you: "*"pkg install -y bat"* ]]'
 rm -f "${STUBS}/dpkg-query"
 rm -rf "${DHOME}"
 
@@ -259,6 +259,56 @@ check "gitsetup offers the private GitHub email" '[[ $(HOME="$GHOME" git config 
 check "gitsetup sets main as the default branch" '[[ $(HOME="$GHOME" git config --global init.defaultBranch) == main ]]'
 rm -f "${STUBS}/gh" "${STUBS}/ssh"
 rm -rf "${GHOME}"
+
+# --- Install fixes (1.4.1) --------------------------------------------------
+
+check "every command in .local/bin is executable in git" '! git -C "$REPO" ls-files -s .local/bin | grep -v "^100755"'
+check "awesomeshot is gone (Termux disabled it)" '! grep -qw awesomeshot "$REPO/helper/package.sh"'
+# Count the keys in each row: commas outside { } and quotes, plus one.
+keyCounts() {
+  grep -h "^    \[" "$@" | awk '{
+    line = $0; sub(/^ *\[/, "", line); sub(/\],? *\\$/, "", line); sub(/\] *\\$/, "", line)
+    depth = 0; q = 0; n = 1
+    for (i = 1; i <= length(line); i++) {
+      c = substr(line, i, 1)
+      if (c == "\047" || c == "\"") q = !q
+      else if (!q && c == "{") depth++
+      else if (!q && c == "}") depth--
+      else if (!q && depth == 0 && c == ",") n++
+    }
+    print n
+  }' | sort -u | xargs
+}
+check "every keyboard row has nine keys" '[[ $(keyCounts "$REPO/.config/mytermux/keys/edit.keys" "$REPO/.config/mytermux/keys/ssh.keys") == 9 ]]'
+check "the old layout really was uneven (the test can tell)" '[[ $(git -C "$REPO" show 1e9963e:.config/mytermux/keys/edit.keys | keyCounts -) == "8 9" ]]'
+check "the arrow keys use symbols every phone font has" '! grep -qE "[\x27](UP|DOWN|LEFT|RIGHT)[\x27]" "$REPO/.config/mytermux/keys/edit.keys" "$REPO/.config/mytermux/keys/ssh.keys" "$REPO/.termux/termux.properties"'
+check "the editing keys match termux.properties" 'grep -qF "$(sed -n 2p "$REPO/.config/mytermux/keys/edit.keys")" "$REPO/.termux/termux.properties"'
+
+# Progress lines must fit a phone screen, or each frame wraps into a new line.
+PROGRESS="$(COLUMNS=53 bash -c 'setCursor() { :; }; source "$0/helper/animation.sh"; for m in .zshrc rounded-custom.zsh-theme joshskidmore/zsh-fzf-history-search; do start_animation "       Installing \e[93m${m}\e[0m ..."; sleep 0.3; stop_animation 0; done; start_animation "       Backup .autostart ..."; sleep 0.2; stop_animation 2' "$REPO" | tr '\r' '\n' | sed 's/\x1b\[[0-9;?]*[A-Za-z]//g')"
+# The widest line, in characters (not bytes: ● … ━ take several each).
+maxWidth() {
+  local LINE MAX=0
+  while IFS= read -r LINE; do
+    LINE="$(LC_ALL=C.UTF-8 bash -c 'echo ${#1}' _ "$LINE")"
+    (( LINE > MAX )) && MAX=$LINE
+  done
+  echo "$MAX"
+}
+check "progress lines fit a 53-column screen" '(( $(maxWidth <<< "$PROGRESS") <= 53 ))'
+check "nothing to back up says SKIPPED, not FAILED" '[[ $PROGRESS == *"Backup .autostart ...  --> [ SKIPPED ]"* ]]'
+
+stub getprop 'case $1 in ro.product.board) echo Infinix-X6850 ;; ro.com.google.clientidbase) echo android-transsion ;; ro.product.brand) echo Infinix ;; ro.product.model) echo "Infinix X6850" ;; esac'
+stub uname '[[ $1 == -r ]] && echo 6.12.58-android16-6-g59d87130986d-ab15472332-4k || echo Android'
+stub uptime 'echo "up 1 day, 8 hours, 27 minutes"'
+stub free 'echo "      total used"; echo "Mem:   8050 5658"'
+stub df 'echo "Filesystem Size Used Avail Use% Mounted on"; echo "/dev/block/dm-50 110G 38G 72G 35% /data"'
+stub dpkg-query 'for i in 1 2 3; do echo .; done'
+FETCH="$(COLUMNS=53 SHELL=/bin/zsh bash "${REPO}/.local/bin/rxfetch" | sed 's/\x1b\[[0-9;]*m//g')"
+check "rxfetch fits a 53-column screen" '(( $(maxWidth <<< "$FETCH") <= 53 ))'
+check "rxfetch counts packages and shows disk use" '[[ $FETCH == *"pkgs   3 (dpkg)"* && $FETCH == *"disk   38G / 110G (35%)"* ]]'
+check "rxfetch shows the phone model once" '[[ $FETCH == *"phone  Infinix X6850"* ]]'
+for s in getprop uname uptime free df dpkg-query; do rm -f "${STUBS}/${s}"; done
 
 # --- Aliases ----------------------------------------------------------------
 
