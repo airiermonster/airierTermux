@@ -6,12 +6,55 @@
 #   Enter  keep the highlighted font
 #   Esc    put back the font you started with
 #
-# Also: chfont random   apply a random font
+# Fonts marked "download" aren't on your phone yet: pick one and it is
+# downloaded (about 2-3 MB) from the Nerd Fonts project, then applied.
+#
+# Also: chfont random   apply a random installed font
 
 FONTS_DIR="${HOME}/.fonts"
 TARGET="${HOME}/.termux/font.ttf"
 USED_LOG="${HOME}/.config/mytermux/fonts/used.log"
 SELF="$(realpath "$0")"
+DOWNLOAD_TAG=" (download)"
+NERD_FONTS="https://github.com/ryanoasis/nerd-fonts/releases/download/v3.5.1"
+
+# Name in chfont | Nerd Fonts archive | file in the archive | size
+CATALOG=(
+  "Hack Nerd Font Mono|Hack|HackNerdFontMono-Regular.ttf|2 MB"
+  "Cascadia Code Nerd Font Mono|CascadiaCode|CaskaydiaCoveNerdFontMono-Regular.ttf|3 MB"
+  "Source Code Pro Nerd Font Mono|SourceCodePro|SauceCodeProNerdFontMono-Regular.ttf|3 MB"
+  "Ubuntu Mono Nerd Font Mono|UbuntuMono|UbuntuMonoNerdFontMono-Regular.ttf|2 MB"
+  "Victor Mono Nerd Font Mono|VictorMono|VictorMonoNerdFontMono-Regular.ttf|3 MB"
+  "Mononoki Nerd Font Mono|Mononoki|MononokiNerdFontMono-Regular.ttf|2 MB"
+  "0xProto Nerd Font Mono|0xProto|0xProtoNerdFontMono-Regular.ttf|2 MB"
+  "Inconsolata Nerd Font Mono|Inconsolata|InconsolataNerdFontMono-Regular.ttf|2 MB"
+)
+
+catalogEntry() {  # catalogEntry <name>: print its catalog line
+  local ENTRY
+  for ENTRY in "${CATALOG[@]}"; do
+    [[ ${ENTRY%%|*} == "$1" ]] && { echo "${ENTRY}"; return 0; }
+  done
+  return 1
+}
+
+download() {  # download <name>: fetch a catalog font into FONTS_DIR
+  local ENTRY ARCHIVE FILE SIZE TMP
+  ENTRY="$(catalogEntry "$1")" || return 1
+  IFS="|" read -r _ ARCHIVE FILE SIZE <<< "${ENTRY}"
+  TMP="$(mktemp -d)"
+  echo "Downloading $1 (${SIZE})..."
+  if curl -fL --progress-bar -o "${TMP}/font.tar.xz" "${NERD_FONTS}/${ARCHIVE}.tar.xz" \
+    && tar -xJf "${TMP}/font.tar.xz" -C "${TMP}" "${FILE}"; then
+    mkdir -p "${FONTS_DIR}"
+    mv -f "${TMP}/${FILE}" "${FONTS_DIR}/$1.ttf"
+    rm -rf "${TMP}"
+    return 0
+  fi
+  rm -rf "${TMP}"
+  echo "Couldn't download $1. Check your internet connection and try again."
+  return 2
+}
 
 reload() {
   command -v termux-reload-settings &> /dev/null || return 0
@@ -23,7 +66,10 @@ reload() {
 }
 
 apply() {
-  [ -f "${FONTS_DIR}/$1.ttf" ] || return 1
+  if [ ! -f "${FONTS_DIR}/$1.ttf" ]; then
+    [[ $2 == async ]] && return 1  # no downloads while browsing
+    download "$1" || return
+  fi
   cp -f "${FONTS_DIR}/$1.ttf" "${TARGET}" && reload "$2"
 }
 
@@ -32,13 +78,29 @@ save() {
   echo "$1.ttf" > "${USED_LOG}"
 }
 
-list() {
+installed() {
+  local FILE
   for FILE in "${FONTS_DIR}"/*.ttf; do
-    basename "${FILE}" .ttf
+    [ -f "${FILE}" ] && basename "${FILE}" .ttf
+  done
+}
+
+list() {
+  local ENTRY
+  installed
+  for ENTRY in "${CATALOG[@]}"; do
+    [ -f "${FONTS_DIR}/${ENTRY%%|*}.ttf" ] || echo "${ENTRY%%|*}${DOWNLOAD_TAG}"
   done
 }
 
 preview() {
+  if [[ $1 == *"${DOWNLOAD_TAG}" ]]; then
+    local NAME="${1%"${DOWNLOAD_TAG}"}"
+    printf "\n  \e[1m%s\e[0m\n\n" "${NAME}"
+    printf "  Not on your phone yet.\n"
+    printf "  Press Enter to download it (%s) and use it.\n" "$(catalogEntry "${NAME}" | cut -d'|' -f4)"
+    return
+  fi
   printf "\n  \e[1m%s\e[0m\n\n" "$1"
   printf "  ABCDEFGHIJKLM abcdefghijklm\n"
   printf "  0123456789 0O 1lI {}[]()<>\n"
@@ -49,16 +111,19 @@ preview() {
 case "$1" in
   --apply)   apply "$2" async; exit ;;
   --preview) preview "$2"; exit ;;
-  random)    set -- "$(list | shuf -n 1)" ;;
+  random)    set -- "$(installed | shuf -n 1)" ;;
 esac
 
 if [ -n "$1" ]; then
-  if apply "$1"; then
+  set -- "${1%"${DOWNLOAD_TAG}"}"
+  apply "$1"
+  STATUS=$?
+  if (( STATUS == 0 )); then
     save "$1"
     echo -e "Font: \e[32m$1\e[0m"
     exit 0
   fi
-  echo "Unknown font '$1'. Run chfont to see the list."
+  (( STATUS == 1 )) && echo "Unknown font '$1'. Run chfont to see the list."
   exit 1
 fi
 
@@ -81,8 +146,8 @@ CHOICE="$(list | fzf \
   --preview "'${SELF}' --preview {}" \
   --preview-window down,8,border-top)"
 
-if [ -n "${CHOICE}" ]; then
-  apply "${CHOICE}"
+CHOICE="${CHOICE%"${DOWNLOAD_TAG}"}"
+if [ -n "${CHOICE}" ] && apply "${CHOICE}"; then
   save "${CHOICE}"
   echo -e "Font: \e[32m${CHOICE}\e[0m"
 else
