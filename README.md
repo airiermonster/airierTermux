@@ -19,6 +19,21 @@ The installer sets up zsh with oh-my-zsh, Neovim (NvChad), tmux, the `lf` file m
 | System info | `fastfetch` `neofetch` `termux-api` |
 | Screenshots | `awesomeshot` `imagemagick` |
 
+## Switching Themes
+
+Every change applies straight away. You never need to restart Termux.
+
+| Command | What it does |
+| --- | --- |
+| `chtheme` | One menu for colors, fonts and prompt. Keeps coming back until you press Esc |
+| `chcolor` | Pick a color scheme. The whole terminal recolors as you move through the list |
+| `chfont` | Pick a font. The font changes as you move through the list |
+| `chzsh` | Pick a prompt theme, with a preview. Applies to the shell you're in |
+
+In the pickers, use the arrow keys or type to filter. Enter keeps the highlighted choice and Esc puts back the one you started with.
+
+You can also skip the list: `chcolor dracula`, `chzsh simple`, `chcolor random`, `chfont random`.
+
 ## Video Installation
 
 > Click the thumbnail to watch the install video. It's from the original myTermux project; the steps are the same.
@@ -119,15 +134,7 @@ export COLUMNS LINES
 
   ![neofetch_out](https://user-images.githubusercontent.com/64394320/170211168-9e44dab1-7047-4f12-985c-3608b93ee033.png)
 
-- Colorscheme (Theme)
-
-  > Change colorscheme or theme with command:
-
-  ```bash
-  chcolor
-  ```
-
-  ![chcolor_out](https://user-images.githubusercontent.com/64394320/170211188-69f6317f-31e5-4feb-8422-3b0912ec3f8d.png)
+- Colorschemes
 
   <details>
   <summary>Show Preview</summary>
@@ -135,26 +142,6 @@ export COLUMNS LINES
   ![colorscheme](https://i.ibb.co/4Vjdk89/out2.png)
 
   </details>
-
-- Fonts
-
-  > Change font used with command:
-
-  ```bash
-  chfont
-  ```
-
-  ![chfont_out](https://user-images.githubusercontent.com/64394320/170211200-74ffac55-3181-4b43-9faa-a076ba847a70.png)
-
-- ZSH Theme
-
-  > Change ZSH Theme with command:
-
-  ```bash
-  chzsh
-  ```
-
-  ![zsh_out](https://user-images.githubusercontent.com/64394320/170211230-059d59be-376b-440c-9fb9-ea3750c983b9.png)
 
 - [NVIM] - Text Editor
 

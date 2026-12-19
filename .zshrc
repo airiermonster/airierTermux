@@ -28,4 +28,11 @@ source $HOME/.config/lf/icons
 #zstyle ':autocomplete:history-incremental-search-backward:*' min-input 1
 
 source $HOME/.aliases
-source $HOME/.autostart
+source $HOME/.scripts/zsh/theme.zsh
+
+# Skip the startup fetch when chzsh reopens the shell to switch themes.
+if [[ -n $AIRIER_SKIP_AUTOSTART ]]; then
+  unset AIRIER_SKIP_AUTOSTART
+else
+  source $HOME/.autostart
+fi
