@@ -186,7 +186,7 @@ alias lockon="bash ~/.scripts/system/login.sh --set"
 alias lockoff="bash ~/.scripts/system/login.sh --off"
 
 #MyIP
-alias myipconf="edit ~/.scripts/ip.sh"
+alias myipconf="edit ~/.scripts/system/ip.sh"
 
 #termux-reload
 alias reload="termux-reload-settings"
