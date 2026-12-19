@@ -1,0 +1,45 @@
+name: Check scripts
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install zsh
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq zsh
+
+      - name: List scripts
+        run: |
+          git ls-files -z | xargs -0 grep -IlE '^#!/usr/bin/env bash|^#!/bin/bash' > bash-files.txt || true
+          echo .aliases >> bash-files.txt
+          echo .autostart >> bash-files.txt
+          git ls-files '*.zsh' '*.zsh-theme' .zshrc > zsh-files.txt
+          echo .aliases >> zsh-files.txt
+          echo "bash: $(wc -l < bash-files.txt) files, zsh: $(wc -l < zsh-files.txt) files"
+
+      - name: Bash syntax
+        run: |
+          status=0
+          while read -r file; do bash -n "$file" || status=1; done < bash-files.txt
+          exit $status
+
+      - name: Zsh syntax
+        run: |
+          status=0
+          while read -r file; do zsh -n "$file" || status=1; done < zsh-files.txt
+          exit $status
+
+      - name: ShellCheck (errors only)
+        run: |
+          grep -v '^\.aliases$' bash-files.txt | tr '\n' '\0' | xargs -0 shellcheck --shell=bash --severity=error
+
+      - name: Bash smoke tests
+        run: bash tests/smoke.sh
+
+      - name: Zsh smoke tests
+        run: zsh tests/smoke.zsh
