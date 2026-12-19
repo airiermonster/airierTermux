@@ -1,0 +1,237 @@
+#!/usr/bin/env bash
+#
+# airier backup - save all of Termux to your phone's storage, and bring it
+# back on this phone or a new one.
+#
+#   airier backup                 save everything (asks for a password)
+#   airier backup --no-password   save without a password (not recommended)
+#   airier backup list            show your backups
+#   airier backup restore [file]  put a backup back (picks from a list)
+#
+# A backup has your whole Termux home folder: settings, SSH keys and saved
+# servers, scripts, notes and projects, plus the list of packages you
+# installed. Restoring puts the files back and installs those packages again.
+# Left out: ~/storage (that's your phone's own files), caches, and the
+# backups airier update makes.
+#
+# Backups go to Internal storage > airierTermux-backups, so they survive
+# uninstalling Termux and you can copy them to a new phone or a computer.
+
+GREEN="\e[92m"
+YELLOW="\e[93m"
+RED="\e[91m"
+BOLD="\e[1m"
+RESET="\e[0m"
+
+BACKUP_HOME="${AIRIER_BACKUP_DIR:-${HOME}/storage/shared/airierTermux-backups}"
+PACKAGE_LIST=".config/mytermux/backup-packages.txt"
+SAFETY_DIR="${HOME}/.airier-backups"
+
+# Paths left out, relative to the home folder.
+EXCLUDE=(
+  ./storage
+  ./.cache
+  ./.airier-backups
+  ./.npm/_cacache
+  ./.local/share/Trash
+  ./.termux/shell.backup
+)
+
+step() { echo -e "${BOLD}›${RESET} $*"; }
+fail() { echo -e "${RED}✗${RESET} $*"; exit 1; }
+
+humanSize() { du -h "$1" 2> /dev/null | cut -f1; }
+
+needStorage() {
+  [[ -n ${AIRIER_BACKUP_DIR} ]] && { mkdir -p "${BACKUP_HOME}" || fail "Can't make ${BACKUP_HOME}."; return; }
+  if ! ls "${HOME}/storage/shared" &> /dev/null; then
+    echo "Termux needs permission to use your phone's storage, so the backup survives if Termux is removed."
+    if command -v termux-setup-storage &> /dev/null; then
+      termux-setup-storage
+      echo "Tap Allow, then press Enter."
+      read -r
+    fi
+    ls "${HOME}/storage/shared" &> /dev/null || fail "Still no access to storage. Run: termux-setup-storage"
+  fi
+  mkdir -p "${BACKUP_HOME}" || fail "Can't make ${BACKUP_HOME}."
+}
+
+needOpenssl() {
+  command -v openssl &> /dev/null && return 0
+  step "Installing openssl, for the password"
+  pkg install -y openssl-tool &> /dev/null || fail "Couldn't install openssl. Try: pkg install openssl-tool"
+}
+
+askPassword() {  # sets AIRIER_BACKUP_PASS
+  local AGAIN
+  if [[ -n ${AIRIER_BACKUP_PASS} ]]; then
+    export AIRIER_BACKUP_PASS
+    return
+  fi
+  while true; do
+    read -r -s -p "Password for this backup: " AIRIER_BACKUP_PASS; echo
+    if (( ${#AIRIER_BACKUP_PASS} < 6 )); then
+      echo "Use at least 6 characters."
+      continue
+    fi
+    read -r -s -p "Type it again: " AGAIN; echo
+    [[ ${AGAIN} == "${AIRIER_BACKUP_PASS}" ]] && break
+    echo "They don't match. Try again."
+  done
+  export AIRIER_BACKUP_PASS
+}
+
+encrypt() { openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:AIRIER_BACKUP_PASS; }
+decrypt() { openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:AIRIER_BACKUP_PASS; }
+
+# Packages you installed yourself, so a restore can install them again.
+savePackageList() {
+  mkdir -p "$(dirname "${HOME}/${PACKAGE_LIST}")"
+  if command -v apt-mark &> /dev/null; then
+    apt-mark showmanual 2> /dev/null | sort > "${HOME}/${PACKAGE_LIST}"
+  fi
+}
+
+create() {
+  local PASSWORD=1 NAME OUT TMP STATUS
+  [[ $1 == --no-password ]] && PASSWORD=""
+  needStorage
+  [[ -n ${PASSWORD} ]] && { needOpenssl; askPassword; }
+
+  NAME="airier-backup-$(date +%Y%m%d-%H%M%S).tar.gz"
+  [[ -n ${PASSWORD} ]] && NAME+=".enc"
+  OUT="${BACKUP_HOME}/${NAME}"
+  TMP="${OUT}.part"
+
+  step "Listing your packages"
+  savePackageList
+
+  step "Saving your Termux home folder"
+  local ARGS=()
+  for E in "${EXCLUDE[@]}"; do ARGS+=(--exclude="${E}"); done
+  if [[ -n ${PASSWORD} ]]; then
+    tar -C "${HOME}" "${ARGS[@]}" -czf - . 2> "${TMP}.log" | encrypt > "${TMP}"
+    STATUS=("${PIPESTATUS[@]}")
+  else
+    tar -C "${HOME}" "${ARGS[@]}" -czf - . 2> "${TMP}.log" > "${TMP}"
+    STATUS=("${PIPESTATUS[@]}" 0)
+  fi
+  # tar says 1 when a file changed while it was read; that's fine.
+  if (( STATUS[0] > 1 || STATUS[1] != 0 )) || [[ ! -s ${TMP} ]]; then
+    rm -f "${TMP}"
+    fail "The backup failed: $(tail -2 "${TMP}.log" 2> /dev/null)"
+  fi
+  rm -f "${TMP}.log"
+  mv "${TMP}" "${OUT}"
+
+  echo -e "${GREEN}✓${RESET} Saved $(humanSize "${OUT}") to ${OUT/#${HOME}\/storage\/shared/Internal storage}"
+  if [[ -n ${PASSWORD} ]]; then
+    echo "  Don't lose the password: without it the backup can't be opened."
+  else
+    echo -e "  ${YELLOW}It isn't protected by a password and has your SSH keys in it.${RESET}"
+    echo "  Any app that can read your files can read it. Keep it somewhere safe."
+  fi
+  echo "  To copy it to a new phone: put this file in the same folder there, install"
+  echo "  Termux and airierTermux, then run: airier backup restore"
+}
+
+backups() {  # newest first
+  ls -1t "${BACKUP_HOME}"/airier-backup-*.tar.gz "${BACKUP_HOME}"/airier-backup-*.tar.gz.enc 2> /dev/null
+}
+
+list() {
+  needStorage
+  local FILE FOUND=""
+  while read -r FILE; do
+    [[ -n ${FILE} ]] || continue
+    FOUND=1
+    printf "  %-44s %6s %s\n" "${FILE##*/}" "$(humanSize "${FILE}")" "$([[ ${FILE} == *.enc ]] && echo "(password)")"
+  done < <(backups)
+  [[ -n ${FOUND} ]] || echo "No backups yet. Make one with: airier backup"
+}
+
+pickBackup() {
+  local CHOICE
+  if command -v fzf &> /dev/null; then
+    CHOICE="$(backups | sed 's|.*/||' | fzf --height=40% --reverse --prompt="Backup to restore: ")"
+  else
+    local FILES=() I=1
+    mapfile -t FILES < <(backups | sed 's|.*/||')
+    for CHOICE in "${FILES[@]}"; do echo "  ${I}) ${CHOICE}" >&2; I=$((I + 1)); done
+    read -r -p "Number of the backup to restore: " I
+    [[ ${I} =~ ^[0-9]+$ ]] && (( I >= 1 && I <= ${#FILES[@]} )) && CHOICE="${FILES[I - 1]}" || CHOICE=""
+  fi
+  [[ -n ${CHOICE} ]] && echo "${BACKUP_HOME}/${CHOICE}"
+}
+
+restore() {
+  local FILE="$1" STAMP REPLY SAFETY
+  if [[ -z ${FILE} ]]; then
+    needStorage
+    [[ -n $(backups) ]] || fail "No backups in ${BACKUP_HOME}. Copy one there, or give its path: airier backup restore FILE"
+    FILE="$(pickBackup)"
+    [[ -n ${FILE} ]] || { echo "Nothing changed."; return 0; }
+  fi
+  [[ -f ${FILE} ]] || fail "Can't find ${FILE}."
+
+  if [[ ${FILE} == *.enc ]]; then
+    needOpenssl
+    [[ -n ${AIRIER_BACKUP_PASS} ]] || { read -r -s -p "Password for this backup: " AIRIER_BACKUP_PASS; echo; }
+    export AIRIER_BACKUP_PASS
+    step "Checking the password"
+    decrypt < "${FILE}" 2> /dev/null | tar -tzf - &> /dev/null || fail "Wrong password, or the file is damaged. Nothing changed."
+  else
+    tar -tzf "${FILE}" &> /dev/null || fail "That file is damaged or isn't a backup. Nothing changed."
+  fi
+
+  echo -e "${BOLD}This puts back ${FILE##*/}.${RESET}
+  Files in your Termux home folder that are also in the backup are replaced.
+  Your current setup is saved first, in ~/.airier-backups."
+  if [[ -z ${AIRIER_YES} ]]; then
+    read -r -p "Restore it? [y/N] " REPLY
+    [[ ${REPLY} =~ ^[Yy] ]] || { echo "Nothing changed."; return 0; }
+  fi
+
+  STAMP="$(date +%Y%m%d-%H%M%S)"
+  SAFETY="${SAFETY_DIR}/before-backup-restore-${STAMP}.tar.gz"
+  mkdir -p "${SAFETY_DIR}"
+  step "Saving your current setup"
+  local ARGS=()
+  for E in "${EXCLUDE[@]}"; do ARGS+=(--exclude="${E}"); done
+  tar -C "${HOME}" "${ARGS[@]}" -czf "${SAFETY}" . 2> /dev/null
+  (( $? <= 1 )) || fail "Couldn't save your current setup, so nothing was changed."
+  echo "  Saved to ${SAFETY/#${HOME}/\~}"
+
+  step "Putting the files back"
+  if [[ ${FILE} == *.enc ]]; then
+    decrypt < "${FILE}" | tar -C "${HOME}" -xzf -
+  else
+    tar -C "${HOME}" -xzf "${FILE}"
+  fi
+  (( $? == 0 )) || fail "Restoring stopped part way. Your previous setup is in ${SAFETY/#${HOME}/\~}"
+
+  if [[ -s ${HOME}/${PACKAGE_LIST} ]] && command -v pkg &> /dev/null; then
+    local MISSING=()
+    mapfile -t MISSING < <(comm -23 "${HOME}/${PACKAGE_LIST}" <(apt-mark showmanual 2> /dev/null | sort))
+    if (( ${#MISSING[@]} )); then
+      step "Installing ${#MISSING[@]} packages from the backup"
+      pkg install -y "${MISSING[@]}" || echo -e "${YELLOW}Some packages didn't install. Try again later: pkg install ${MISSING[*]}${RESET}"
+    fi
+  fi
+
+  # The backup brings back ~/.termux/shell, so the shell matches it.
+  command -v termux-reload-settings &> /dev/null && termux-reload-settings
+  echo -e "${GREEN}✓${RESET} Restored. Close Termux completely and open it again to finish."
+}
+
+main() {
+  case "$1" in
+    ""|--no-password) create "$@" ;;
+    list|ls)          list ;;
+    restore)          shift; restore "$@" ;;
+    help|-h|--help)   sed -n '3,18p' "$0" | sed 's/^# \{0,1\}//' ;;
+    *) echo -e "${YELLOW}Unknown option '$1'.${RESET}"; sed -n '3,18p' "$0" | sed 's/^# \{0,1\}//'; return 1 ;;
+  esac
+}
+
+main "$@"; exit $?

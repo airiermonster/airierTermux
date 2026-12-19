@@ -1,0 +1,167 @@
+#!/usr/bin/env bash
+#
+# gitsetup - get Git and GitHub ready in one go.
+#
+#   1. signs you in to GitHub (in your browser)
+#   2. sets your name and email for commits (offers GitHub's private email)
+#   3. sets good defaults: branch "main", your editor, push with GitHub sign-in
+#   4. makes an SSH key if you don't have one and adds it to GitHub
+#   5. checks that it all works
+#
+# Safe to run again: it shows what's set and only changes what you say.
+
+GREEN="\e[92m"
+YELLOW="\e[93m"
+RED="\e[91m"
+BOLD="\e[1m"
+RESET="\e[0m"
+
+KEY="${HOME}/.ssh/id_ed25519"
+
+step() { echo -e "\n${BOLD}$*${RESET}"; }
+ok()   { echo -e "${GREEN}✓${RESET} $*"; }
+warn() { echo -e "${YELLOW}!${RESET} $*"; }
+fail() { echo -e "${RED}✗${RESET} $*"; exit 1; }
+
+ask() {  # ask <question> [default]: prints the answer
+  local REPLY
+  if [[ -n $2 ]]; then
+    read -r -p "$1 [$2]: " REPLY
+    echo "${REPLY:-$2}"
+  else
+    read -r -p "$1: " REPLY
+    echo "${REPLY}"
+  fi
+}
+
+confirm() {  # confirm <question>: true unless the answer starts with n
+  local REPLY
+  read -r -p "$1 [Y/n] " REPLY
+  [[ ! ${REPLY} =~ ^[Nn] ]]
+}
+
+need() {  # need <command> <package>
+  command -v "$1" &> /dev/null && return 0
+  echo "Installing $2..."
+  pkg install -y "$2" &> /dev/null || fail "Couldn't install $2. Try: pkg install $2"
+}
+
+signIn() {
+  step "1. GitHub sign-in"
+  if gh auth status &> /dev/null; then
+    ok "Signed in to GitHub as $(gh api user --jq .login 2> /dev/null)"
+    return 0
+  fi
+  if ! confirm "Sign in to GitHub now? You need this to push and to add your key"; then
+    warn "Skipped. Run gitsetup again any time."
+    return 1
+  fi
+  # Termux opens links with termux-open-url.
+  command -v termux-open-url &> /dev/null && export BROWSER=termux-open-url
+  echo "A code will show here. Copy it, then paste it on the GitHub page that opens."
+  gh auth login --hostname github.com --git-protocol ssh --web --skip-ssh-key \
+    --scopes admin:public_key \
+    || { warn "Not signed in. You can still set your name and email."; return 1; }
+  ok "Signed in as $(gh api user --jq .login 2> /dev/null)"
+}
+
+identity() {  # identity <signed-in yes|no>
+  local NAME EMAIL GH_NAME GH_LOGIN GH_ID PRIVATE=""
+  step "2. Your name and email for commits"
+  if [[ $1 == yes ]]; then
+    GH_NAME="$(gh api user --jq '.name // empty' 2> /dev/null)"
+    GH_LOGIN="$(gh api user --jq .login 2> /dev/null)"
+    GH_ID="$(gh api user --jq .id 2> /dev/null)"
+    [[ -n ${GH_ID} && -n ${GH_LOGIN} ]] && PRIVATE="${GH_ID}+${GH_LOGIN}@users.noreply.github.com"
+  fi
+
+  NAME="$(ask "Name" "$(git config --global user.name || echo "${GH_NAME:-${GH_LOGIN}}")")"
+  [[ -n ${NAME} ]] || fail "Git needs a name for your commits."
+  git config --global user.name "${NAME}"
+
+  EMAIL="$(git config --global user.email)"
+  if [[ -n ${PRIVATE} && ${EMAIL} != "${PRIVATE}" ]]; then
+    echo "Commits show your email to anyone who can see the repo. GitHub gives you a"
+    echo "private one that still links commits to your account: ${PRIVATE}"
+    confirm "Use the private one?" && EMAIL="${PRIVATE}"
+  fi
+  EMAIL="$(ask "Email" "${EMAIL}")"
+  [[ ${EMAIL} == *@* ]] || fail "That doesn't look like an email address."
+  git config --global user.email "${EMAIL}"
+  ok "Commits will say: ${NAME} <${EMAIL}>"
+}
+
+defaults() {
+  local EDITOR_NAME
+  step "3. Defaults"
+  git config --global init.defaultBranch main
+  git config --global pull.rebase false
+  git config --global push.autoSetupRemote true
+  git config --global core.autocrlf input
+  EDITOR_NAME="$(cat "${HOME}/.config/mytermux/editor/used.log" 2> /dev/null)"
+  if [[ -n ${EDITOR_NAME} ]] && command -v "${EDITOR_NAME}" &> /dev/null; then
+    git config --global core.editor "${EDITOR_NAME}"
+  fi
+  ok "New repos use the branch main, the first push sets up tracking${EDITOR_NAME:+, and ${EDITOR_NAME} opens for commit messages}"
+  if gh auth status &> /dev/null; then
+    gh auth setup-git &> /dev/null && ok "Pushing over HTTPS uses your GitHub sign-in (no passwords to type)"
+  fi
+}
+
+sshKey() {  # sshKey <signed-in yes|no>
+  local PUB
+  step "4. SSH key for GitHub"
+  if [[ ! -f ${KEY} ]]; then
+    if ! confirm "Make an SSH key? It lets you push and pull without signing in each time"; then
+      warn "Skipped."
+      return 1
+    fi
+    mkdir -p "${HOME}/.ssh" && chmod 700 "${HOME}/.ssh"
+    echo "A passphrase protects the key if someone gets your phone. You type it once per session."
+    ssh-keygen -t ed25519 -a 64 -C "airierTermux $(whoami)@phone $(date +%Y-%m-%d)" -f "${KEY}" || fail "Couldn't make the key."
+  fi
+  ok "Key: ${KEY/#${HOME}/\~}"
+  [[ $1 == yes ]] || { warn "Sign in to GitHub to add the key there: run gitsetup again"; return 1; }
+
+  PUB="$(cut -d' ' -f2 "${KEY}.pub")"
+  if gh ssh-key list 2> /dev/null | grep -qF "${PUB}"; then
+    ok "Already on your GitHub account"
+  elif gh ssh-key add "${KEY}.pub" --title "airierTermux phone ($(date +%Y-%m-%d))" &> /dev/null; then
+    ok "Added to your GitHub account"
+  else
+    warn "Couldn't add the key. Give gh permission, then run gitsetup again:"
+    echo "  gh auth refresh -h github.com -s admin:public_key"
+    return 1
+  fi
+  gh config set git_protocol ssh -h github.com &> /dev/null
+}
+
+check() {
+  local OUT
+  step "5. Checking"
+  OUT="$(ssh -T -o StrictHostKeyChecking=accept-new -o BatchMode=no git@github.com 2>&1)"
+  if [[ ${OUT} == *"successfully authenticated"* ]]; then
+    ok "SSH to GitHub works: ${OUT%%!*}!"
+  else
+    warn "SSH to GitHub didn't work yet:"
+    echo "  ${OUT##*$'\n'}"
+  fi
+}
+
+main() {
+  case "$1" in
+    -h|--help|help) sed -n '3,12p' "$0" | sed 's/^# \{0,1\}//'; return 0 ;;
+  esac
+  echo -e "${BOLD}Git and GitHub setup${RESET}"
+  need git git
+  need gh gh
+  need ssh openssh
+  local SIGNED=no
+  signIn && SIGNED=yes
+  identity "${SIGNED}"
+  defaults
+  sshKey "${SIGNED}" && check
+  echo -e "\n${GREEN}Done.${RESET} Clone a repo with: gh repo clone NAME   (or: git clone git@github.com:USER/REPO.git)"
+}
+
+main "$@"; exit $?
