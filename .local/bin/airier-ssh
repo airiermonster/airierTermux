@@ -432,9 +432,9 @@ keys() {  # keys [ssh|edit] [--quiet]
   command -v termux-reload-settings &> /dev/null && termux-reload-settings
   [[ $* == *--quiet* ]] && return 0
   if [[ ${WANT} == ssh ]]; then
-    ok "Keyboard bar: servers (^C ^D ^R ^Z CLR TMUX, and | ~ - / * >). Back with: chkeys"
+    ok "Keyboard bar: servers (^C ^D ^R ^Z ^A CLR TMUX, and | ~ - / * >). Back with: chkeys"
   else
-    ok "Keyboard bar: editing (SAVE UNDO COPY PASTE FIND ALL). Server keys with: chkeys"
+    ok "Keyboard bar: editing (SAVE UNDO CUT COPY PASTE FIND ALL). Server keys with: chkeys"
   fi
 }
 
