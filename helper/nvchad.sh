@@ -6,8 +6,6 @@ INSTALL_NVCHAD="yes"
 # NvChad is the last entry in the repository lists in clone.sh.
 function askNvChad() {
 
-  setCursor on
-
   while :; do
     read -p "    Set up Neovim with NvChad? (Fresh is the default editor either way) [Y/n] " ANSWER
     case "${ANSWER}" in
@@ -20,8 +18,6 @@ function askNvChad() {
   if [[ ${INSTALL_NVCHAD} == "no" ]]; then
     unset 'REPOSITORY_LINKS[-1]' 'REPOSITORY_APIS[-1]' 'REPOSITORY_FULL_NAME[-1]' 'REPOSITORY_PATH[-1]'
   fi
-
-  echo ""
 
 }
 

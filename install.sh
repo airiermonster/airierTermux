@@ -16,6 +16,7 @@ function main() {
 
   clear
   banner
+  askQuestions
 
   packages
   switchCase "Install" "Packages" installPackages
@@ -24,7 +25,6 @@ function main() {
   backupDotFiles
   switchCase "Install" "Dotfiles" installDotFiles
 
-  askNvChad
   repositories
   switchCase "Clone" "Repositories" cloneRepository
 

@@ -6,6 +6,7 @@ BACKUP_DOTFILES=(
   .fonts .local .scripts
   .termux .tmux.conf
   .zshrc .oh-my-zsh
+  .shortcuts
 )
 
 DOTFILES=(
@@ -13,7 +14,7 @@ DOTFILES=(
   .config .colorscheme
   .fonts .local .scripts
   .termux .tmux.conf
-  .zshrc
+  .zshrc .shortcuts
 )
 
 
