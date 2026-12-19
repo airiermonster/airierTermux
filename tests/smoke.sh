@@ -103,6 +103,32 @@ check "uninstall switches back to bash" '[[ $(cat "$UHOME/chsh.log") == "-s bash
 check "uninstall saves a backup first" 'ls "$UHOME"/.airier-backups/uninstall-*.tar.gz > /dev/null 2>&1'
 rm -rf "${UHOME}"
 
+# --- Backups ----------------------------------------------------------------
+
+PHOME="$(mktemp -d)"
+mkdir -p "${PHOME}/.airier-backups"
+for i in $(seq -w 1 14); do touch -d "2026-12-01 10:${i}" "${PHOME}/.airier-backups/update-x${i}.tar.gz"; done
+touch -d "2026-11-01" "${PHOME}/.airier-backups/uninstall-old.tar.gz"
+HOME="${PHOME}" bash -c "source <(sed -n '/^BACKUP_DIR=/p;/^pruneBackups()/,/^}/p' '${REPO}/.local/bin/airier'); pruneBackups" > /dev/null
+check "only the newest 10 update backups are kept" '[[ $(ls "$PHOME"/.airier-backups/update-*.tar.gz | wc -l) -eq 10 && ! -f $PHOME/.airier-backups/update-x01.tar.gz ]]'
+check "uninstall backups are never pruned" '[[ -f $PHOME/.airier-backups/uninstall-old.tar.gz ]]'
+rm -rf "${PHOME}"
+
+# --- One-line installer -----------------------------------------------------
+
+check "get.sh refuses to run outside Termux" '! PREFIX=/usr bash "$REPO/get.sh" > /dev/null'
+check "a half-downloaded get.sh runs nothing" '[[ -z $(head -c 600 "$REPO/get.sh" | AIRIER_FORCE=1 bash 2> /dev/null) ]]'
+
+# --- Shell setup ------------------------------------------------------------
+
+check "zsh-syntax-highlighting is the last plugin" '[[ $(sed -n "/^plugins=(/,/^)/p" "$REPO/.zshrc" | grep -v "^)" | tail -1 | tr -d " ") == zsh-syntax-highlighting ]]'
+check "zsh-autocomplete is not loaded" '! sed -n "/^plugins=(/,/^)/p" "$REPO/.zshrc" | grep -q zsh-autocomplete'
+check "every tips line has a command and a description" '! grep -v "^#" "$REPO/.scripts/system/tips.txt" | grep -qvP "^[^\t]+\t[^\t]+$"'
+check "folder shortcuts explain missing storage access" '[[ $(bash -c "shopt -s expand_aliases; source \"$REPO/.aliases\" 2> /dev/null; _airier_cd_storage /no-such-sdcard-here" 2>&1) == *"storage"* ]]'
+for SHORTCUT in "${REPO}"/.shortcuts/*; do
+  check "shortcut '${SHORTCUT##*/}' asks for the login password first" "grep -q 'login.sh' \"${SHORTCUT}\""
+done
+
 # --- Aliases ----------------------------------------------------------------
 
 check "gitcom keeps the whole message" '[[ $(bash -c "git() { printf \"<%s>\" \"\$@\"; }; source \"$REPO/.aliases\" 2> /dev/null; gitcom fix the login") == "<commit><-m><fix the login>" ]]'

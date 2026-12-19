@@ -8,7 +8,7 @@
 
 ## What's Included
 
-The installer sets up zsh with oh-my-zsh, Neovim (NvChad), tmux, the `lf` file manager, Nerd Fonts and 23 color schemes, plus these packages:
+The installer sets up zsh with oh-my-zsh (with history search, suggestions as you type and syntax highlighting), Neovim (NvChad, optional), tmux, the `lf` file manager, Nerd Fonts and 38 color schemes, plus these packages:
 
 | Purpose | Packages |
 | --- | --- |
@@ -74,8 +74,13 @@ Changed an alias or a config file on your phone? `airier sync` copies your chang
 
 ## Handy Commands
 
+Type `tips` to search all of them. Enter puts the command on your prompt, so you can add to it or press Enter again to run it.
+
 | Command | What it does |
 | --- | --- |
+| `storage` | Let Termux see your phone's files (the installer offers this too). Then `sd`, `dl`, `dcim`, `ss`, `ms` and `ds` jump to main storage, Downloads, Camera, Screenshots, Movies and Documents |
+| Long commands | When a command takes over 30 seconds, you get an Android notification as it finishes, so you can use other apps meanwhile (needs the Termux:API app) |
+| `zshspeed` | How long a new shell takes to start |
 | `lockon` / `lockoff` | Turn on a password screen for new Termux sessions (only a salted hash is stored), or turn it off |
 | `gitcom fix the login screen` | `git commit -m` without needing quotes |
 | `convi in.mp4 out.mp4` | Convert a video to H.264 |
@@ -118,37 +123,31 @@ pkg i -y git bc
 
 ## Installation airierTermux
 
-  <details open>
-  <summary><strong>Clone or Download This Repository</strong></summary>
+Open a fresh Termux and paste this one line:
 
 ```bash
-git clone --depth=1 https://github.com/airiermonster/airierTermux.git
+curl -fsSL https://raw.githubusercontent.com/airiermonster/airierTermux/main/get.sh | bash
 ```
 
-  </details>
+It installs git if needed, downloads airierTermux to `~/airierTermux` and starts the installer. Running it again later updates the folder and reinstalls.
 
   <details>
-  <summary><strong>Run Script Installer</strong></summary>
-
-- Move to Folder
+  <summary><strong>Or install by hand</strong></summary>
 
 ```bash
+pkg install -y git
+git clone --depth=1 https://github.com/airiermonster/airierTermux.git
 cd airierTermux
-```
-
-- Run the installer
-
-```bash
 ./install.sh
 ```
 
+  </details>
+
 > It works on a phone held upright: on a narrow screen it shows plain lists instead of wide tables, so there's no need to zoom out.
 >
-> It asks whether to set up Neovim with NvChad. Say no if you don't use Neovim; Fresh is the default editor either way.
+> It asks two questions at the start: whether to set up Neovim with NvChad (say no if you don't use Neovim; Fresh is the default editor either way), and whether Termux may see your phone's files. After that it runs on its own.
 >
 > When it's done it opens your new zsh right away. There's no need to restart Termux.
-
-  </details>
 
 ## :camera_flash: Screenshots
 
@@ -197,6 +196,34 @@ cd airierTermux
 - [NYANCAT]
 
   ![nyancat_out](https://user-images.githubusercontent.com/64394320/170211265-40e42967-1aee-40ad-9a39-11e9a45139ee.png)
+
+## Home Screen Shortcuts
+
+Install the [Termux:Widget](https://f-droid.org/packages/com.termux.widget/) app, then add its widget to your home screen. It lists these one-tap shortcuts:
+
+| Shortcut | What it does |
+| --- | --- |
+| Change theme | Opens the colors, fonts and prompt menu |
+| Quick note | Opens today's note (`~/notes/YYYY-MM-DD.md`) in your editor |
+| Files | Browses your phone's storage with `lf` |
+| System info | Shows the fetch screen |
+| Update airierTermux | Runs `airier update` |
+
+If you turned on `lockon`, shortcuts ask for the password first. Add your own by putting a script in `~/.shortcuts/`.
+
+## tmux
+
+`tmux` splits the screen into panes and tabs. Tap a pane or tab to switch to it, and swipe to scroll back. Its bar uses your color scheme, so it changes with `chcolor`.
+
+| Keys | What they do |
+| --- | --- |
+| Ctrl+b then `\|` / `-` | Split side by side / top and bottom |
+| Ctrl+b then `c` | New tab |
+| Ctrl+b then `x` | Close the pane (asks first) |
+| ALT + arrows | Move between panes |
+| ALT + 1–9 | Go to tab 1–9 |
+
+Tap CTRL or ALT on the keyboard bar, then the next key. All the keys are listed at the top of `~/.tmux.conf`.
 
 ## Changes and License
 

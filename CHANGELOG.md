@@ -3,6 +3,39 @@
 All changes airierTermux makes to the original
 [myTermux](https://github.com/mayTermux/myTermux) by xShin.
 
+## 1.2.0 (19 December 2026)
+
+### Added
+
+- One-line install: `curl -fsSL https://raw.githubusercontent.com/airiermonster/airierTermux/main/get.sh | bash`.
+- The installer asks everything at the start (install, NvChad, phone
+  storage), then runs on its own.
+- Phone storage: the installer offers access, `storage` asks later, and the
+  folder shortcuts (`dl`, `dcim`, `ss` and the rest) say what to do instead of
+  failing when access isn't granted. New: `dcim` for Camera photos.
+- Home screen shortcuts for Termux:Widget: Change theme, Quick note, Files,
+  System info and Update airierTermux. They respect `lockon`.
+- `tips`: search every command and put the one you pick on your prompt.
+- An Android notification when a command over 30 seconds finishes.
+- `zshspeed` shows how long a new shell takes to start.
+- tmux: easy split keys, ALT shortcuts, splits that open in the current
+  folder, and a bar that follows your color scheme.
+- Backups are pruned to the newest 10. Uninstall backups are always kept.
+
+### Fixed
+
+- zsh plugins no longer clash. zsh-autocomplete is removed: it can't work
+  alongside Oh My Zsh and fought fzf history search for the arrow keys and
+  Ctrl+R. zsh-syntax-highlighting now loads last, as it must.
+- Removed bgnotify, which can't notify on Termux.
+
+### Changed
+
+- Faster startup: no completion permission scan on every shell, no
+  subshell to pick the editor, and Oh My Zsh reminds about updates instead
+  of stopping to ask.
+- tmux-themepack is no longer downloaded.
+
 ## 1.1.0 (19 December 2026)
 
 ### Added
