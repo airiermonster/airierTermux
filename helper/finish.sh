@@ -8,18 +8,20 @@ function alertFinish() {
 
 }
 
+# Termux:API commands wait forever if the Termux:API app is missing, so
+# give each a few seconds and move on.
 function alertNotification() {
 
   IMAGE_PATH="${HOME}/.config/mytermux/alert/images"
   IMAGE_FILE_NAME="finish.png"
 
-  termux-notification --sound -t "airierTermux v${MYTERMUX_VERSION} has been installed" --image-path ${IMAGE_PATH}/${IMAGE_FILE_NAME}
+  timeout 5 termux-notification --sound -t "airierTermux v${MYTERMUX_VERSION} has been installed" --image-path ${IMAGE_PATH}/${IMAGE_FILE_NAME}
 
 }
 
 function alertTorch() {
 
-  termux-toast -b "#A8D7FE" -c "#373E4D" -g middle "airierTermux v${MYTERMUX_VERSION} has been installed"
+  timeout 5 termux-toast -b "#A8D7FE" -c "#373E4D" -g middle "airierTermux v${MYTERMUX_VERSION} has been installed"
 
 }
 

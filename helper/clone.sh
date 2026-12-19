@@ -53,18 +53,26 @@ function repositories() {
 
   echo -e "‏‏‎‏‏‎ ‎ ‎‏‏‎  ‎📦 Getting Information Repository"
 
-  echo -e "
+  if wide; then
+    echo -e "
     ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
     ┃                         Information Repository                     ┃ 
     ┣━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┫
     ┃      Repository Name                          Repository Size      ┃
     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛"
+  else
+    printf "\n  ${COLOR_WARNING}%-34s %8s${COLOR_BASED}\n" "Repository" "Size"
+  fi
 
   for REPOSITORY_API in "${REPOSITORY_APIS[@]}"; do
 
     REPOSITORY_NAME=$(curl https://api.github.com/${REPOSITORY_API} 2> /dev/null | grep full_name | sed -n 1p | awk '{print $2}' | sed "s/,//g" | sed "s/\"//g")
-    printf  "    ┃      ${COLOR_SUCCESS}%-36s${COLOR_BASED}       ${COLOR_WARNING}%8s${COLOR_BASED}           ┃\n" $REPOSITORY_NAME `repoSize $REPOSITORY_API`
-    echo -e "    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛"
+    if wide; then
+      printf  "    ┃      ${COLOR_SUCCESS}%-36s${COLOR_BASED}       ${COLOR_WARNING}%8s${COLOR_BASED}           ┃\n" $REPOSITORY_NAME `repoSize $REPOSITORY_API`
+      echo -e "    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛"
+    else
+      printf "  ${COLOR_SUCCESS}%-34.34s${COLOR_BASED} %8s\n" "${REPOSITORY_NAME}" "$(repoSize "${REPOSITORY_API}")"
+    fi
 
   done
 
@@ -82,7 +90,8 @@ function cloneRepository() {
 
     start_animation "       Cloning ${COLOR_WARNING}'${COLOR_SUCCESS}${REPOSITORY_FULL_NAME[i]}${COLOR_WARNING}'${COLOR_BASED} ..."
 
-    git clone ${REPOSITORY_LINKS[i]} ${REPOSITORY_PATH[i]} 2> /dev/null
+    # Shallow clone: only the latest version, not years of history.
+    git clone --depth=1 "${REPOSITORY_LINKS[i]}" "${REPOSITORY_PATH[i]}" 2> /dev/null
 
     if [ -d ${REPOSITORY_PATH[i]} ]; then
 

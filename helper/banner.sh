@@ -6,6 +6,14 @@ AUTHOR="Maximillian"
 
 function banner() {
 
+  if ! wide; then
+    echo -e "
+  ${COLOR_SUCCESS}airierTermux${COLOR_BASED} v${VERSION}
+  by ${AUTHOR} · ${BUILD_DATE}
+"
+    return
+  fi
+
   echo -e "
     ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
     ┃        _       _            _____                              ┃

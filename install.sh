@@ -24,6 +24,7 @@ function main() {
   backupDotFiles
   switchCase "Install" "Dotfiles" installDotFiles
 
+  askNvChad
   repositories
   switchCase "Clone" "Repositories" cloneRepository
 

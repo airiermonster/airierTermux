@@ -23,18 +23,26 @@ function dotFiles() {
 
   echo -e "\n‏‏‎‏‏‎ ‎ ‎‏‏‎  ‎📦 Getting Information Dotfiles"
 
-  echo -e "
+  if wide; then
+    echo -e "
     ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
     ┃             Information Dotfiles              ┃
     ┣━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┫
     ┃        Folder Name            Folder Size     ┃
     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛"
+  else
+    printf "\n  ${COLOR_WARNING}%-14s %6s${COLOR_BASED}\n" "Folder" "Size"
+  fi
 
   for DOTFILE in "${DOTFILES[@]}"; do
 
     FOLDER_SIZE=$(du -s -h $DOTFILE | awk '{print $1}')
-    printf  "    ┃        ${COLOR_SUCCESS}%-12s${COLOR_BASED}              ${COLOR_WARNING}%5s${COLOR_BASED}        ┃\n" $DOTFILE $FOLDER_SIZE
-    echo -e "    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛"
+    if wide; then
+      printf  "    ┃        ${COLOR_SUCCESS}%-12s${COLOR_BASED}              ${COLOR_WARNING}%5s${COLOR_BASED}        ┃\n" $DOTFILE $FOLDER_SIZE
+      echo -e "    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛"
+    else
+      printf "  ${COLOR_SUCCESS}%-14s${COLOR_BASED} %6s\n" "${DOTFILE}" "${FOLDER_SIZE}"
+    fi
 
   done
 

@@ -1,37 +1,53 @@
 #!/usr/bin/env bash
 
+INSTALL_NVCHAD="yes"
+
+# Ask before cloning anything, so skipping Neovim also skips its download.
+# NvChad is the last entry in the repository lists in clone.sh.
+function askNvChad() {
+
+  setCursor on
+
+  while :; do
+    read -p "    Set up Neovim with NvChad? (Fresh is the default editor either way) [Y/n] " ANSWER
+    case "${ANSWER}" in
+      ""|y|Y) INSTALL_NVCHAD="yes"; break ;;
+      n|N)    INSTALL_NVCHAD="no";  break ;;
+      *)      stat "ERROR" "Warning" "Unknown '${COLOR_DANGER}${ANSWER}${COLOR_BASED}'" ;;
+    esac
+  done
+
+  if [[ ${INSTALL_NVCHAD} == "no" ]]; then
+    unset 'REPOSITORY_LINKS[-1]' 'REPOSITORY_APIS[-1]' 'REPOSITORY_FULL_NAME[-1]' 'REPOSITORY_PATH[-1]'
+  fi
+
+  echo ""
+
+}
+
 function NvChad() {
 
-  echo -e "\n‏‏‎‏‏‎ ‎ ‎‏‏‎  ‎📦 Installing Neovim Plugins with Packer\n"
+  [[ ${INSTALL_NVCHAD} == "yes" ]] || return 0
 
-  stat "CHECK" "Warning" "'${COLOR_WARNING}NvChad${COLOR_BASED}' Folder"
-  
-  if [ -d $HOME/NvChad ]; then
+  echo -e "\n‏‏‎‏‏‎ ‎ ‎‏‏‎  ‎📦 Setting up Neovim with NvChad\n"
 
-    stat "RESULT" "Success" "'${COLOR_SUCCESS}NvChad${COLOR_BASED}' exist"
-
-    stat "RUN" "Warning" "Move '${COLOR_WARNING}NvChad${COLOR_BASED}' Folder to '${COLOR_WARNING}.config/nvim${COLOR_BASED}' ..."
-
-    mv $HOME/NvChad $HOME/.config/nvim
-
-    if [ -d $HOME/.config/nvim ]; then
-
-      stat "RESULT" "Success" "'${COLOR_SUCCESS}NvChad${COLOR_BASED}' success move to '${COLOR_SUCCESS}.config/nvim${COLOR_BASED}'"
-
-      stat "RUN" "Warning" "Installing '${COLOR_WARNING}NvChad${COLOR_BASED}' ..."
-
-	  nvim
-
-    else
-
-      stat "RESULT" "Danger" "'${COLOR_DANGER}NvChad${COLOR_BASED}' failed move to '${COLOR_DANGER}.config/nvim${COLOR_BASED}'"
-
-    fi
-
-  else
-
-    stat "RESULT" "Danger" "'${COLOR_DANGER}NvChad${COLOR_BASED}' No such directory"
-
+  if [[ ! -d $HOME/NvChad ]]; then
+    stat "RESULT" "Danger" "'${COLOR_DANGER}NvChad${COLOR_BASED}' wasn't cloned, skipping"
+    return 0
   fi
+
+  # Keep any Neovim setup that's already there.
+  if [[ -d $HOME/.config/nvim ]]; then
+    mv "$HOME/.config/nvim" "$HOME/.config/nvim.$(date +%Y.%m.%d-%H.%M.%S).backup"
+  fi
+
+  mkdir -p "$HOME/.config"
+  mv "$HOME/NvChad" "$HOME/.config/nvim"
+
+  # Install the plugins in the background instead of opening Neovim and
+  # waiting for you to quit it.
+  start_animation "       Installing ${COLOR_WARNING}'${COLOR_SUCCESS}NvChad plugins${COLOR_WARNING}'${COLOR_BASED} ..."
+  timeout 600 nvim --headless "+Lazy! sync" +qa &> /dev/null
+  stop_animation $?
 
 }

@@ -24,18 +24,26 @@ function zshTheme() {
   #   ╰─────────────────────────────────────────────────────────╯
   #   ┃              File Name            ┃     File Size       ┃
   #   ╰─────────────────────────────────────────────────────────╯"
+  if wide; then
     echo -e "
     ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
     ┃                  Information ZSH Theme                  ┃
     ┣━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┫
     ┃      File Name                          File Size       ┃
     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛"
+  else
+    printf "\n  ${COLOR_WARNING}%-26s %6s${COLOR_BASED}\n" "Theme" "Size"
+  fi
 
   for ZSH_CUSTOM_THEME in "${ZSH_CUSTOM_THEMES[@]}"; do
 
     FILE_SIZE=$(du -s -h .oh-my-zsh/custom/themes/$ZSH_CUSTOM_THEME | awk '{print $1}')
-    printf  "    ┃      ${COLOR_SUCCESS}%-24s${COLOR_BASED}             ${COLOR_WARNING}%5s${COLOR_BASED}         ┃\n" $ZSH_CUSTOM_THEME $FILE_SIZE
-    echo -e "    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛"
+    if wide; then
+      printf  "    ┃      ${COLOR_SUCCESS}%-24s${COLOR_BASED}             ${COLOR_WARNING}%5s${COLOR_BASED}         ┃\n" $ZSH_CUSTOM_THEME $FILE_SIZE
+      echo -e "    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛"
+    else
+      printf "  ${COLOR_SUCCESS}%-26s${COLOR_BASED} %6s\n" "${ZSH_CUSTOM_THEME}" "${FILE_SIZE}"
+    fi
 
   done
 

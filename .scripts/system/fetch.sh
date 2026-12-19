@@ -139,8 +139,9 @@ function fetchStorage() {
 function fetchBattery() {
 
   COMMAND="termux-battery-status"
-  GET_BATTERY_PERCENTAGE=$(${COMMAND} 2> /dev/null | grep percentage | awk '{print $2}' | sed "s/,//g")
-  GET_BATTERY_STATE=$(${COMMAND} 2> /dev/null | grep status | awk '{print $2}' | sed "s/,//g" | sed "s/\"//g")
+  BATTERY_JSON=$(timeout 5 ${COMMAND} 2> /dev/null)  # hangs without the Termux:API app
+  GET_BATTERY_PERCENTAGE=$(echo "${BATTERY_JSON}" | grep percentage | awk '{print $2}' | sed "s/,//g")
+  GET_BATTERY_STATE=$(echo "${BATTERY_JSON}" | grep status | awk '{print $2}' | sed "s/,//g" | sed "s/\"//g")
 
   function checkingCommand() {
 
