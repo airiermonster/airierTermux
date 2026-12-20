@@ -103,19 +103,25 @@ alias spacey="~/.scripts/toys/spacey"
 alias archives="cd /data/data/com.termux/cache/apt/archives/"
 
 # Phone storage. These need storage access: run `storage` once to allow it.
+# Go to the first of these folders that exists. Phones name some of them
+# differently (Screenshots, Screenshot, DCIM/Screenshots), so list them all.
 function _airier_cd_storage {
   if [[ ! -r /sdcard ]] || ! ls /sdcard > /dev/null 2>&1; then
     echo "Termux can't see your phone's files yet. Run: storage"
     return 1
   fi
-  [[ -d $1 ]] || { echo "There's no ${1#/sdcard/} folder on this phone."; return 1; }
-  cd "$1"
+  local dir
+  for dir in "$@"; do
+    [[ -d $dir ]] && { cd "$dir"; return; }
+  done
+  echo "There's no ${1#/sdcard/} folder on this phone."
+  return 1
 }
 alias storage="termux-setup-storage"
 alias sd="_airier_cd_storage /sdcard"
 alias dl="_airier_cd_storage /sdcard/Download"
 alias dcim="_airier_cd_storage /sdcard/DCIM/Camera"
-alias ss="_airier_cd_storage /sdcard/Pictures/Screenshots"
+alias ss="_airier_cd_storage /sdcard/Pictures/Screenshots /sdcard/Pictures/Screenshot /sdcard/DCIM/Screenshots /sdcard/DCIM/Screenshot"
 alias ms="_airier_cd_storage /sdcard/Movies"
 alias ds="_airier_cd_storage /sdcard/Documents"
 

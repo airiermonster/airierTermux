@@ -18,6 +18,9 @@ All changes airierTermux makes to the original
   font you use to its new build and removes the old files.
 - Zooming after `airier help` (or any of our help) now re-wraps it
   properly for the new width.
+- `ss` said there was no Screenshots folder on phones that name it
+  differently. It now tries Pictures/Screenshots, Pictures/Screenshot,
+  DCIM/Screenshots and DCIM/Screenshot.
 
 ### Added
 
