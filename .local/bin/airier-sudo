@@ -1,0 +1,55 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# Run things as root on a rooted phone. In airierTermux, sudo is this.
+#
+#   sudo <command>   run one command as root
+#   sudo -s          a root shell (red # root prompt). exit leaves it
+#
+# It finds root wherever Magisk, KernelSU or APatch put it, and keeps
+# Termux's programs on the PATH. Root gets its own home, ~/.suroot, so it
+# never leaves files in yours that you can't change.
+
+PREFIX="${PREFIX:-/data/data/com.termux/files/usr}"
+ROOT_HOME="${HOME}/.suroot"
+
+case "$1" in
+  -h|--help)
+    sed -n '3,/^[^#]/s/^# \{0,1\}//p' "$0" | { [[ -t 1 ]] && fitcols 2> /dev/null || cat; }
+    exit 0 ;;
+esac
+
+SU=""
+for P in /debug_ramdisk/su /sbin/su /system/sbin/su /system/bin/su /system/xbin/su /su/bin/su /magisk/.core/bin/su; do
+  [[ -x ${P} ]] && { SU="${P}"; break; }
+done
+if [[ -z ${SU} ]]; then
+  echo "This phone isn't rooted, so there's no root to use." >&2
+  exit 1
+fi
+
+# Quote for Android's sh, which reads the line su is given.
+quote() { printf "'%s' " "${1//\'/\'\\\'\'}"; }
+
+# What to run: a shell, or the command given.
+SH="${PREFIX}/bin/bash"
+[[ -x ${PREFIX}/bin/zsh ]] && SH="${PREFIX}/bin/zsh"
+if [[ $# -eq 0 || $1 == -s || $1 == -i || ( $1 == su && $# -eq 1 ) ]]; then
+  set -- "${SH}"
+elif [[ $1 == -- ]]; then
+  shift
+elif [[ $1 == -* ]]; then
+  echo "This sudo only runs commands: sudo <command>, or sudo -s for a root shell." >&2
+  exit 1
+fi
+
+mkdir -p "${ROOT_HOME}"
+LINE="${PREFIX}/bin/env -i"
+for VAR in TERM COLORTERM LANG TMPDIR PREFIX LD_PRELOAD ANDROID_DATA ANDROID_ROOT \
+  ANDROID_ART_ROOT ANDROID_I18N_ROOT ANDROID_TZDATA_ROOT BOOTCLASSPATH \
+  DEX2OATBOOTCLASSPATH EXTERNAL_STORAGE TERMUX_VERSION COLUMNS LINES; do
+  [[ -n ${!VAR} ]] && LINE+=" $(quote "${VAR}=${!VAR}")"
+done
+LINE+=" $(quote "HOME=${ROOT_HOME}") $(quote "PATH=${PREFIX}/bin:${HOME}/.local/bin:/system/bin:/system/xbin")"
+LINE+=" $(quote "SHELL=${SH}") $(quote "SUDO_USER=$(id -un)")"
+for ARG in "$@"; do LINE+=" $(quote "${ARG}")"; done
+
+exec "${SU}" -c "cd $(quote "${PWD}") 2> /dev/null; exec ${LINE}"

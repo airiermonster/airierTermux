@@ -363,6 +363,10 @@ check "update swaps the font in use for its new build" '[[ $(cat "$FH/.termux/fo
 check "update fixes an out-of-date font note" '[[ $(cat "$FH/.config/mytermux/fonts/used.log") == "Fira Code Medium Nerd Font Mono.ttf" ]]'
 check "update removes the old fonts" '[[ ! -e "$FH/.fonts/Fira Code Bold Nerd Font.ttf" && ! -e "$FH/.fonts/Fira Code Medium Nerd Font Complete Mono.ttf" ]]'
 rm -rf "$FH"
+check "sudo says so on a phone without root" '[[ $(bash "$REPO/.local/bin/airier-sudo" id 2>&1) == *"isn'"'"'t rooted"* ]]'
+check "sudo quotes what it hands to su" 'eval "$(grep "^quote()" "$REPO/.local/bin/airier-sudo")"; ARG="it'"'"'s \$HOME; x"; [[ $(sh -c "printf %s $(quote "$ARG")") == "$ARG" ]]'
+check "sudo in zsh is ours, not tsu" 'grep -q "^function sudo" "$REPO/.scripts/zsh/android.zsh" && grep -q "airier-sudo" "$REPO/.scripts/zsh/android.zsh"'
+check "root mode doesn't install tsu" '! grep -q "pkg i -y tsu" "$REPO/.local/bin/airier"'
 check "airier root on refuses on a phone without root" '! bash "$REPO/.local/bin/airier" root on > /dev/null 2>&1 && [[ ! -f $HOME/.config/mytermux/root.on ]]'
 check "ls is the long list" 'grep -q "^alias ls=\"eza -l " "$REPO/.aliases"'
 

@@ -312,7 +312,7 @@ airier root on
 
 Allow Termux in the pop-up from your root app. Then:
 
-- `sudo <command>` runs one command as root (from [tsu](https://github.com/cswl/tsu), installed for you).
+- `sudo <command>` runs one command as root. It's airierTermux's own, because tsu can't find root on newer Magisk.
 - `sudo -s` opens a root shell with a red `# root` prompt. It has its own home folder, `~/.suroot`, so root never leaves files in yours that you can't change. `exit` leaves it.
 - `ip`, `arp`, `route` and `netstat` run as root, so they show everything instead of saying what Android hides. `ports` lists every open port and the program behind it.
 - `airier doctor` checks that root still answers.

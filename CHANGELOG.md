@@ -25,7 +25,7 @@ All changes airierTermux makes to the original
 ### Added
 
 - Root mode for rooted phones, off unless you turn it on with
-  `airier root on`. It installs tsu (`sudo`), makes ip, arp, route and
+  `airier root on`. It gives you `sudo`, makes ip, arp, route and
   netstat run as root so they show everything, gives root shells a red
   `# root` prompt and their own home, and `airier doctor` checks it.
 - `ports`: what's listening on this phone (every port and program with

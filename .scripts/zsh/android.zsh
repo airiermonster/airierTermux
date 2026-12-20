@@ -21,9 +21,15 @@ _airier_blocked() {  # _airier_blocked <what Android hides> [<what to try>]
   return 1
 }
 
-# Root mode: turned on with "airier root on", and tsu's sudo is there.
+# Root mode: turned on with "airier root on".
 _airier_root() {
-  [[ -f $HOME/.config/mytermux/root.on ]] && (( $+commands[sudo] ))
+  [[ -f $HOME/.config/mytermux/root.on ]] && (( $+commands[airier-sudo] ))
+}
+
+# sudo is airierTermux's own (airier-sudo), not tsu's: tsu can't find root
+# on newer Magisk, which keeps su in /debug_ramdisk.
+function sudo {
+  airier-sudo "$@"
 }
 
 # Can this phone use netlink? Checked once per shell.

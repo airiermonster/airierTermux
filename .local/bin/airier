@@ -333,7 +333,7 @@ hasSu() {
   return 1
 }
 
-# The root shell (tsu, sudo -s) gets its own home, ~/.suroot, so root never
+# The root shell (sudo -s) gets its own home, ~/.suroot, so root never
 # writes into your files. Give it a prompt you can't miss.
 writeRootShell() {
   mkdir -p "${ROOT_HOME}"
@@ -358,10 +358,6 @@ root() {
       echo "Asking Android for root. Allow Termux in the pop-up on your phone."
       if [[ $(timeout 60 su -c "id -u" < /dev/null 2> /dev/null) != 0 ]]; then
         fail "Root was refused or didn't answer. Allow Termux in your root app (Magisk, KernelSU, APatch), then try again."
-      fi
-      if ! dpkg -s tsu &> /dev/null; then
-        step "Installing tsu (sudo for Termux)"
-        pkg i -y tsu || fail "Couldn't install tsu."
       fi
       writeRootShell
       mkdir -p "${ROOT_FLAG%/*}" && touch "${ROOT_FLAG}"
@@ -621,7 +617,11 @@ doctor() {
       ok "Phone is rooted. Root mode is off (turn on: airier root on)"
     elif [[ $(timeout 20 su -c "id -u" < /dev/null 2> /dev/null) == 0 ]]; then
       ok "Root mode is on and root works"
-      command -v sudo &> /dev/null && ok "sudo (tsu)" || bad "Root mode is on but tsu is missing" "Fix: pkg install tsu" "pkg install -y tsu"
+      if [[ $(timeout 20 "${HOME}/.local/bin/airier-sudo" id -u < /dev/null 2> /dev/null) == 0 ]]; then
+        ok "sudo runs things as root"
+      else
+        bad "sudo doesn't get root" "Fix: airier update"
+      fi
     else
       bad "Root mode is on but root doesn't answer" "Fix: allow Termux in your root app, or: airier root off"
     fi
