@@ -91,8 +91,13 @@ check "a new session after the first closed shows the fetch" '[[ -n $(SHLVL=0 ba
 # --- Default editor ---------------------------------------------------------
 
 EDITOR_SH="${HOME}/.scripts/editor/editor.sh"
-bash "${EDITOR_SH}" tilde > /dev/null
-check "cheditor installs a missing editor" '[[ -f $STUBS/tilde ]]'
+# On a phone that already has tilde there's nothing to install.
+if ! command -v tilde > /dev/null; then
+  bash "${EDITOR_SH}" tilde > /dev/null
+  check "cheditor installs a missing editor" '[[ -f $STUBS/tilde ]]'
+else
+  bash "${EDITOR_SH}" tilde > /dev/null
+fi
 check "cheditor remembers the command" '[[ $(cat "$HOME/.config/mytermux/editor/used.log") == tilde ]]'
 bash "${EDITOR_SH}" helix > /dev/null
 check "helix is saved as its command, hx" '[[ $(cat "$HOME/.config/mytermux/editor/used.log") == hx ]]'
@@ -135,7 +140,7 @@ check "a half-downloaded get.sh runs nothing" '[[ -z $(head -c 600 "$REPO/get.sh
 check "zsh-syntax-highlighting is the last plugin" '[[ $(sed -n "/^plugins=(/,/^)/p" "$REPO/.zshrc" | grep -v "^)" | tail -1 | tr -d " ") == zsh-syntax-highlighting ]]'
 check "zsh-autocomplete is not loaded" '! sed -n "/^plugins=(/,/^)/p" "$REPO/.zshrc" | grep -q zsh-autocomplete'
 check "every tips line has a command and a description" '! grep -v "^#" "$REPO/.scripts/system/tips.txt" | grep -qvP "^[^\t]+\t[^\t]+$"'
-check "folder shortcuts explain missing storage access" '[[ $(bash -c "shopt -s expand_aliases; source \"$REPO/.aliases\" 2> /dev/null; _airier_cd_storage /no-such-sdcard-here" 2>&1) == *"storage"* ]]'
+check "folder shortcuts explain missing storage access" '[[ $(bash -c "eval \"\$(sed -n \"/^function _airier_cd_storage/,/^}/p\" \"$REPO/.aliases\" | sed \"s#/sdcard#/no-such-sdcard-here#g\")\"; _airier_cd_storage /no-such-sdcard-here/x" 2>&1) == *"storage"* ]]'
 for SHORTCUT in "${REPO}"/.shortcuts/*; do
   check "shortcut '${SHORTCUT##*/}' asks for the login password first" "grep -q 'login.sh' \"${SHORTCUT}\""
 done
@@ -352,6 +357,7 @@ check "the zsh setup loads android.zsh" 'grep -q "^source \$HOME/.scripts/zsh/an
 check "the ss Screenshots shortcut isn't overridden" '! grep -qE "^(function ss|ss\(\))" "$REPO/.scripts/zsh/android.zsh"'
 check "shots finds a Screenshot folder without the s" 'SD="$HOME/sd"; mkdir -p "$SD/Pictures/Screenshot"; eval "$(sed -n "/^function _airier_cd_storage/,/^}/p" "$REPO/.aliases" | sed "s#/sdcard#$SD#g")"; LIST="$(grep "^alias shots=" "$REPO/.aliases" | sed "s#.*_airier_cd_storage ##; s#\"\$##; s#/sdcard#$SD#g")"; ( _airier_cd_storage $LIST > /dev/null && [[ $PWD == "$SD/Pictures/Screenshot" ]] )'
 check "ss takes a screenshot, and isn't the folder any more" 'grep -q "^function ss" "$REPO/.aliases" && sed -n "/^function ss/,/^}/p" "$REPO/.aliases" | grep -q airier-shot && ! grep -q "^alias ss=" "$REPO/.aliases"'
+check "ss can be loaded by the tests without running" '( source "$REPO/.local/bin/airier-shot" )'
 if command -v magick > /dev/null; then
   # A pretend Termux screenshot: status bar, terminal with one block of
   # text, extra keys (with a margin of background), then the keyboard.
@@ -363,7 +369,9 @@ if command -v magick > /dev/null; then
     -fill "#202124" -draw "rectangle 0,360 199,399" "$SHOT/raw.png"
   printf "background=#101010\n" > "$SHOT/colors"
   check "ss crops a screenshot to the terminal's text" '( mkdir -p "$HOME/.termux" && cp "$SHOT/colors" "$HOME/.termux/colors.properties" && source "$REPO/.local/bin/airier-shot" && cropTerminal "$SHOT/raw.png" "$SHOT/cut.png" ) && [[ $(magick identify -format "%wx%h" "$SHOT/cut.png") == 131x91 ]]'
-  check "ss frames it with a title bar, shadow and gradient" '( source "$REPO/.local/bin/airier-shot" && frame "$SHOT/cut.png" "$SHOT/framed.png" ) && [[ $(magick identify -format "%wx%h" "$SHOT/framed.png") == 4*x2* ]] && [[ $(magick "$SHOT/framed.png" -format "%[pixel:p{0,0}]" info:) != *"none"* ]]'
+  # 131x91 of text, plus the title bar, border, shadow and margin.
+  # The top-left corner is the gradient's pink.
+  check "ss frames it with a title bar, shadow and gradient" '( source "$REPO/.local/bin/airier-shot" && frame "$SHOT/cut.png" "$SHOT/framed.png" ) && [[ $(magick identify -format "%wx%h" "$SHOT/framed.png") == 357x377 ]] && [[ $(magick "$SHOT/framed.png" -format "%[pixel:p{0,0}]" info:) == "srgb(200,80,192)" ]]'
 fi
 check "df -h and du -h are never re-wrapped" 'grep -q "(df|du|free|ls|sort" "$REPO/.scripts/zsh/fit.zsh"'
 
@@ -381,11 +389,16 @@ check "update swaps the font in use for its new build" '[[ $(cat "$FH/.termux/fo
 check "update fixes an out-of-date font note" '[[ $(cat "$FH/.config/mytermux/fonts/used.log") == "Fira Code Medium Nerd Font Mono.ttf" ]]'
 check "update removes the old fonts" '[[ ! -e "$FH/.fonts/Fira Code Bold Nerd Font.ttf" && ! -e "$FH/.fonts/Fira Code Medium Nerd Font Complete Mono.ttf" ]]'
 rm -rf "$FH"
-check "sudo says so on a phone without root" '[[ $(bash "$REPO/.local/bin/airier-sudo" id 2>&1) == *"isn'"'"'t rooted"* ]]'
+# A rooted phone has su, so these two only run where there's none.
+ROOTED=""
+for SU in /debug_ramdisk/su /sbin/su /system/sbin/su /system/bin/su /system/xbin/su /su/bin/su /magisk/.core/bin/su; do
+  [[ -x $SU ]] && ROOTED=1
+done
+[[ -z $ROOTED ]] && check "sudo says so on a phone without root" '[[ $(bash "$REPO/.local/bin/airier-sudo" id 2>&1) == *"isn'"'"'t rooted"* ]]'
 check "sudo quotes what it hands to su" 'eval "$(grep "^quote()" "$REPO/.local/bin/airier-sudo")"; ARG="it'"'"'s \$HOME; x"; [[ $(sh -c "printf %s $(quote "$ARG")") == "$ARG" ]]'
 check "sudo in zsh is ours, not tsu" 'grep -q "^function sudo" "$REPO/.scripts/zsh/android.zsh" && grep -q "airier-sudo" "$REPO/.scripts/zsh/android.zsh"'
 check "root mode doesn't install tsu" '! grep -q "pkg i -y tsu" "$REPO/.local/bin/airier"'
-check "airier root on refuses on a phone without root" '! bash "$REPO/.local/bin/airier" root on > /dev/null 2>&1 && [[ ! -f $HOME/.config/mytermux/root.on ]]'
+[[ -z $ROOTED ]] && check "airier root on refuses on a phone without root" '! bash "$REPO/.local/bin/airier" root on > /dev/null 2>&1 && [[ ! -f $HOME/.config/mytermux/root.on ]]'
 check "ls is the long list" 'grep -q "^alias ls=\"eza -l " "$REPO/.aliases"'
 
 # --- Aliases ----------------------------------------------------------------
