@@ -29,6 +29,11 @@ stub() {  # stub <name> <body>
   chmod +x "${STUBS}/$1"
 }
 stub termux-reload-settings 'echo reload >> "$HOME/reloads"'
+# Run on a phone, the real ones would drop the phone's wake lock
+# (the uninstall test lets go of it) and the phone would sleep.
+stub termux-wake-lock 'echo lock >> "$HOME/wake.log"'
+stub termux-wake-unlock 'echo unlock >> "$HOME/wake.log"'
+stub termux-media-scan ':'
 stub rxfetch 'echo FETCH'
 stub pkg 'touch "$(dirname "$0")/${@: -1}"; chmod +x "$(dirname "$0")/${@: -1}"'
 
@@ -165,8 +170,6 @@ check "hostrm leaves your own entries alone" '! HOME="$SHOME" bash "$ASSH" rm wo
 
 stub ssh 'echo "ssh $*" >> "$HOME/ssh.log"; sleep "${STUB_SLEEP:-0}"'
 stub mosh 'echo "mosh $*" >> "$HOME/ssh.log"'
-stub termux-wake-lock 'echo lock >> "$HOME/wake.log"'
-stub termux-wake-unlock 'echo unlock >> "$HOME/wake.log"'
 HOME="${SHOME}" bash "${ASSH}" connect vps > /dev/null
 check "a server saved with --mosh connects with mosh" 'grep -q "^mosh --experimental-remote-ip=remote vps" "$SHOME/ssh.log"'
 HOME="${SHOME}" bash "${ASSH}" mux work > /dev/null
