@@ -3,6 +3,20 @@
 All changes airierTermux makes to the original
 [myTermux](https://github.com/mayTermux/myTermux) by xShin.
 
+## 1.5.3 (not released yet)
+
+### Added
+
+- `ss` takes a screenshot of the terminal, framed like the pictures in
+  the README (the Awesomeshot look): cropped to the text, with a title
+  bar, rounded corners and a shadow, on a colour gradient. It needs
+  root; without it, `ss last` frames the screenshot you took with your
+  phone's buttons. `ss 5` waits 5 seconds and takes the whole screen.
+
+### Changed
+
+- The Screenshots folder shortcut is now `shots` (it was `ss`).
+
 ## 1.5.2 (20 December 2026)
 
 ### Fixed

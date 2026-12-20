@@ -121,7 +121,22 @@ alias storage="termux-setup-storage"
 alias sd="_airier_cd_storage /sdcard"
 alias dl="_airier_cd_storage /sdcard/Download"
 alias dcim="_airier_cd_storage /sdcard/DCIM/Camera"
-alias ss="_airier_cd_storage /sdcard/Pictures/Screenshots /sdcard/Pictures/Screenshot /sdcard/DCIM/Screenshots /sdcard/DCIM/Screenshot"
+alias shots="_airier_cd_storage /sdcard/Pictures/Screenshots /sdcard/Pictures/Screenshot /sdcard/DCIM/Screenshots /sdcard/DCIM/Screenshot"
+
+# ss: a framed screenshot (airier-shot). For the terminal itself, blank the
+# line ss was typed on and hide the cursor first, so they're not in it.
+# The network tool ss is still there: command ss.
+unalias ss 2> /dev/null
+function ss {
+  if [[ $# -eq 0 && -t 1 ]]; then
+    print -n '\e[1A\e[2K\e[?25l'
+    airier-shot
+    local RC=$?
+    print -n '\e[?25h'
+    return $RC
+  fi
+  airier-shot "$@"
+}
 alias ms="_airier_cd_storage /sdcard/Movies"
 alias ds="_airier_cd_storage /sdcard/Documents"
 

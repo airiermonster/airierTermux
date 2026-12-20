@@ -1,0 +1,174 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# Screenshots framed like the pictures in the README: a window with a
+# title bar, rounded corners and a shadow, on a colour gradient.
+#
+#   ss            the terminal as it is now (needs root)
+#   ss 5          wait 5 seconds, then the whole screen (switch apps)
+#   ss last       frame the newest screenshot you took with the buttons
+#   ss <picture>  frame any picture
+#
+# They go to your Screenshots folder. The look follows Awesomeshot
+# (github.com/Awesomesh0t/awesomeshot).
+
+PREFIX="${PREFIX:-/data/data/com.termux/files/usr}"
+WORK="${TMPDIR:-${PREFIX}/tmp}/airier-shot.$$"
+FOLDERS=(/sdcard/Pictures/Screenshots /sdcard/Pictures/Screenshot /sdcard/DCIM/Screenshots /sdcard/DCIM/Screenshot)
+
+# Awesomeshot's colours
+TITLEBAR="#282C34"
+BORDER="#6D6B70"
+GRADIENT=("#C850C0" "#FFCC70" "#4158D0" "#C850C0")   # top left, top right, bottom left, bottom right
+
+say() { echo "$*" >&2; }
+quit() { say "$*"; rm -rf "${WORK}"; exit 1; }
+
+usage() {
+  sed -n '3,/^[^#]/s/^# \{0,1\}//p' "$0" | { [[ -t 1 ]] && fitcols 2> /dev/null || cat; }
+}
+
+# The terminal's background colour, as #rrggbb.
+background() {
+  local BG
+  BG="$(grep -m1 '^background' "${HOME}/.termux/colors.properties" 2> /dev/null | cut -d= -f2 | tr -d ' \r')"
+  [[ ${BG} =~ ^#[0-9A-Fa-f]{6}$ ]] || BG="#000000"
+  echo "${BG}"
+}
+
+# A column of pixels, one per line: "row r g b" (0 to 255).
+pixels() {   # file geometry
+  magick "$1" -crop "$2" +repage -depth 8 txt:- 2> /dev/null \
+    | awk -F'[(),: ]+' 'NR > 1 { print $2, $3, $4, $5 }'
+}
+
+# Is this pixel the background? awk, given BR BG BB from the colour.
+NEAR='function near(a, b) { return (a > b ? a - b : b - a) <= 3 }
+function isbg() { return near($2, br) && near($3, bg) && near($4, bb) }'
+
+
+# Crop a Termux screenshot to the terminal and its text: no status bar,
+# extra keys, keyboard or empty space. (The ss command in zsh blanks its
+# own line before the picture is taken.)
+cropTerminal() {   # in out
+  local IN="$1" OUT="$2" BG W H TOP BOT RGB
+  BG="$(background)"
+  RGB=(-v "br=$((16#${BG:1:2}))" -v "bg=$((16#${BG:3:2}))" -v "bb=$((16#${BG:5:2}))")
+  read -r W H < <(magick identify -format '%w %h' "${IN}")
+  # The longest run of background down the left edge is the terminal
+  # (with the extra keys, which have a margin of background there).
+  read -r TOP BOT < <(pixels "${IN}" "1x${H}+1+0" | awk "${RGB[@]}" "${NEAR}"'
+    BEGIN { start = -1; best = -1 }
+    { if (isbg()) { if (start < 0) start = $1; if ($1 - start > best) { best = $1 - start; top = start; bot = $1 } }
+      else start = -1 }
+    END { if (best >= 0) print top, bot }')
+  [[ -n ${TOP} ]] && (( BOT - TOP > H * 3 / 10 )) || return 1
+  # The extra keys bar: a block of another colour at the bottom of that
+  # run, a few pixels in from the edge.
+  read -r BOT < <(pixels "${IN}" "1x$((BOT - TOP + 1))+8+${TOP}" | awk "${RGB[@]}" -v top="${TOP}" -v bot="${BOT}" "${NEAR}"'
+    { on[NR] = isbg() }
+    END { i = NR; while (i > 0 && on[i] && NR - i < 12) i--
+          j = i; while (j > 0 && !on[j]) j--
+          print (i - j >= 40 ? top + j - 1 : bot) }')
+  # Some phones (Infinix, Tecno) draw a grey edge-panel handle over the
+  # right edge: paint it over before trimming.
+  magick "${IN}" -crop "${W}x$((BOT - TOP + 1))+0+${TOP}" +repage \
+    -region "18x$((BOT - TOP + 1))+$((W - 18))+0" -fuzz 12% -fill "${BG}" -opaque "#262626" +region \
+    -bordercolor "${BG}" -border 1 -fuzz 18% -trim +repage \
+    -bordercolor "${BG}" -border 40 "${OUT}"
+}
+
+# Rounded corners, as Awesomeshot draws them.
+roundCorners() {   # file radius
+  magick "$1" \
+    \( +clone -alpha extract -draw "fill black polygon 0,0 0,$2 $2,0 fill white circle $2,$2 $2,0" \
+      \( +clone -flip \) -compose Multiply -composite \
+      \( +clone -flop \) -compose Multiply -composite \) \
+    -alpha off -compose CopyOpacity -composite "$1"
+}
+
+frame() {   # in out
+  local IN="$1" OUT="$2" W H
+  magick "${IN}" -background "${TITLEBAR}" -gravity north -splice 0x60 +gravity \
+    -draw "fill #FF5F56 circle 36,30 48,30 fill #FFBD2E circle 72,30 84,30 fill #27C93F circle 108,30 120,30" \
+    "${OUT}" || return 1
+  roundCorners "${OUT}" 20
+  magick "${OUT}" -bordercolor "${BORDER}" -border 3 "${OUT}"
+  roundCorners "${OUT}" 20
+  magick "${OUT}" \( +clone -background black -shadow 75x30+0+30 \) +swap \
+    -background none -layers merge +repage -bordercolor none -border 50 "${OUT}"
+  read -r W H < <(magick identify -format '%w %h' "${OUT}")
+  magick -size "${W}x${H}" xc: -sparse-color Bilinear \
+    "0,0 ${GRADIENT[0]} $((W - 1)),0 ${GRADIENT[1]} 0,$((H - 1)) ${GRADIENT[2]} $((W - 1)),$((H - 1)) ${GRADIENT[3]}" \
+    "${OUT}" -gravity center -compose Over -composite -depth 8 "${OUT}"
+}
+
+folder() {
+  local DIR
+  for DIR in "${FOLDERS[@]}"; do
+    [[ -d ${DIR} ]] && { echo "${DIR}"; return; }
+  done
+  mkdir -p "${FOLDERS[0]}" && echo "${FOLDERS[0]}"
+}
+
+newest() {
+  local DIR
+  for DIR in "${FOLDERS[@]}"; do
+    [[ -d ${DIR} ]] && ls -t "${DIR}"/*.{png,jpg,jpeg} 2> /dev/null | grep -v '/airier-' | head -1
+  done | head -1
+}
+
+capture() {   # out
+  local SU P
+  for P in /debug_ramdisk/su /sbin/su /system/sbin/su /system/bin/su /system/xbin/su /su/bin/su /magisk/.core/bin/su; do
+    [[ -x ${P} ]] && { SU=1; break; }
+  done
+  [[ -n ${SU} ]] || quit "Taking a screenshot from Termux needs root, which this phone doesn't have.
+Take one with your phone's buttons, then: ss last"
+  "${HOME}/.local/bin/airier-sudo" /system/bin/screencap -p > "$1" 2> /dev/null
+  magick identify "$1" &> /dev/null || quit "Android didn't give a screenshot. Allow Termux in your root app, then try again."
+}
+
+main() {
+  case "$1" in
+    -h|--help|help) usage; exit 0 ;;
+  esac
+
+  command -v magick &> /dev/null || { say "ss needs ImageMagick: pkg install imagemagick"; exit 1; }
+  if [[ ! -r /sdcard ]] || ! ls /sdcard &> /dev/null; then
+    say "Termux can't see your phone's files yet. Run: storage"
+    exit 1
+  fi
+
+  mkdir -p "${WORK}"
+  RAW="${WORK}/raw.png"
+  CUT="${WORK}/cut.png"
+  case "$1" in
+    "")
+      capture "${RAW}"
+      cropTerminal "${RAW}" "${CUT}" || cp "${RAW}" "${CUT}" ;;
+    [0-9]|[0-9][0-9])
+      say "Taking it in $1 seconds. Switch to what you want to show."
+      sleep "$1"
+      capture "${RAW}"
+      cp "${RAW}" "${CUT}" ;;
+    last)
+      SRC="$(newest)"
+      [[ -n ${SRC} ]] || quit "No screenshots found in your Screenshots folder."
+      say "Framing ${SRC##*/}"
+      magick "${SRC}" "${RAW}" || quit "Couldn't read ${SRC}."
+      cropTerminal "${RAW}" "${CUT}" || cp "${RAW}" "${CUT}" ;;
+    *)
+      [[ -f $1 ]] || quit "No picture called $1. Use: ss, ss 5, ss last or ss <picture>"
+      magick "$1" "${CUT}" || quit "Couldn't read $1."
+      ;;
+  esac
+
+  OUT="$(folder)/airier-$(date +%Y%m%d-%H%M%S).png"
+  say "Framing it..."
+  frame "${CUT}" "${WORK}/framed.png" && mv -f "${WORK}/framed.png" "${OUT}" || quit "Couldn't frame the screenshot."
+  rm -rf "${WORK}"
+  command -v termux-media-scan &> /dev/null && termux-media-scan "${OUT}" &> /dev/null
+  echo "Saved ${OUT}"
+}
+
+# Loaded by the tests without running.
+[[ ${BASH_SOURCE[0]} == "$0" ]] && main "$@"

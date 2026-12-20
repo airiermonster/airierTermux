@@ -322,9 +322,10 @@ for s in getprop uname uptime free df dpkg-query; do rm -f "${STUBS}/${s}"; done
 
 PY=""
 for p in python3 python; do "$p" -c pass 2> /dev/null && { PY=$p; break; }; done
-for f in airier airier-backup airier-ssh gitsetup ytdl; do
+for f in airier airier-backup airier-ssh airier-shot gitsetup ytdl; do
   check "$f help fits a 70-column screen" '(( $(bash "$REPO/.local/bin/$f" help 2> /dev/null | maxWidth) <= 70 ))'
 done
+check "sudo --help fits a 70-column screen" '(( $(bash "$REPO/.local/bin/airier-sudo" --help 2> /dev/null | maxWidth) <= 70 ))'
 check "myip help fits a 70-column screen" '(( $(bash "$REPO/.scripts/system/ip.sh" help | maxWidth) <= 70 ))'
 if [[ -n $PY ]]; then
   FIT="$(printf '%s\n' \
@@ -346,7 +347,21 @@ check "tealdeer is in the package list" 'sed -n "/^PACKAGES=(/,/^)/p" "$REPO/hel
 check "the zsh setup loads fit.zsh" 'grep -q "^source \$HOME/.scripts/zsh/fit.zsh" "$REPO/.zshrc"'
 check "the zsh setup loads android.zsh" 'grep -q "^source \$HOME/.scripts/zsh/android.zsh" "$REPO/.zshrc"'
 check "the ss Screenshots shortcut isn't overridden" '! grep -qE "^(function ss|ss\(\))" "$REPO/.scripts/zsh/android.zsh"'
-check "ss finds a Screenshot folder without the s" 'SD="$HOME/sd"; mkdir -p "$SD/Pictures/Screenshot"; eval "$(sed -n "/^function _airier_cd_storage/,/^}/p" "$REPO/.aliases" | sed "s#/sdcard#$SD#g")"; LIST="$(grep "^alias ss=" "$REPO/.aliases" | sed "s#.*_airier_cd_storage ##; s#\"\$##; s#/sdcard#$SD#g")"; ( _airier_cd_storage $LIST > /dev/null && [[ $PWD == "$SD/Pictures/Screenshot" ]] )'
+check "shots finds a Screenshot folder without the s" 'SD="$HOME/sd"; mkdir -p "$SD/Pictures/Screenshot"; eval "$(sed -n "/^function _airier_cd_storage/,/^}/p" "$REPO/.aliases" | sed "s#/sdcard#$SD#g")"; LIST="$(grep "^alias shots=" "$REPO/.aliases" | sed "s#.*_airier_cd_storage ##; s#\"\$##; s#/sdcard#$SD#g")"; ( _airier_cd_storage $LIST > /dev/null && [[ $PWD == "$SD/Pictures/Screenshot" ]] )'
+check "ss takes a screenshot, and isn't the folder any more" 'grep -q "^function ss" "$REPO/.aliases" && sed -n "/^function ss/,/^}/p" "$REPO/.aliases" | grep -q airier-shot && ! grep -q "^alias ss=" "$REPO/.aliases"'
+if command -v magick > /dev/null; then
+  # A pretend Termux screenshot: status bar, terminal with one block of
+  # text, extra keys (with a margin of background), then the keyboard.
+  SHOT="$HOME/shot"; mkdir -p "$SHOT"
+  magick -size 200x400 xc:"#101010" \
+    -fill "#161616" -draw "rectangle 0,0 199,19" \
+    -fill white -draw "rectangle 30,50 80,60" \
+    -fill black -draw "rectangle 8,300 191,358" \
+    -fill "#202124" -draw "rectangle 0,360 199,399" "$SHOT/raw.png"
+  printf "background=#101010\n" > "$SHOT/colors"
+  check "ss crops a screenshot to the terminal's text" '( mkdir -p "$HOME/.termux" && cp "$SHOT/colors" "$HOME/.termux/colors.properties" && source "$REPO/.local/bin/airier-shot" && cropTerminal "$SHOT/raw.png" "$SHOT/cut.png" ) && [[ $(magick identify -format "%wx%h" "$SHOT/cut.png") == 131x91 ]]'
+  check "ss frames it with a title bar, shadow and gradient" '( source "$REPO/.local/bin/airier-shot" && frame "$SHOT/cut.png" "$SHOT/framed.png" ) && [[ $(magick identify -format "%wx%h" "$SHOT/framed.png") == 4*x2* ]] && [[ $(magick "$SHOT/framed.png" -format "%[pixel:p{0,0}]" info:) != *"none"* ]]'
+fi
 check "df -h and du -h are never re-wrapped" 'grep -q "(df|du|free|ls|sort" "$REPO/.scripts/zsh/fit.zsh"'
 
 # --- Fonts and root -----------------------------------------------------------

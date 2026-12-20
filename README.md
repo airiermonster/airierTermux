@@ -332,7 +332,8 @@ Type `tips` to search all of them. Enter puts the command on your prompt, so you
 | `ports` | What's listening on this phone |
 | `airier root on` | Rooted phone? Use root: `sudo`, and network commands that show everything ([more](#rooted-phones)) |
 | `storage` | Let Termux see your phone's files (if you said no during install) |
-| `sd` `dl` `dcim` `ss` `ms` `ds` | Jump to main storage, Downloads, Camera, Screenshots, Movies, Documents |
+| `ss` | A framed screenshot of the terminal, like the ones below (needs root; `ss last` frames one you took) ([more](#screenshots)) |
+| `sd` `dl` `dcim` `shots` `ms` `ds` | Jump to main storage, Downloads, Camera, Screenshots, Movies, Documents |
 | `open file.pdf` | Open a file in an Android app |
 | `hosts` / `hostadd` | Connect to a saved server / save one ([more](#ssh-connecting-to-your-servers)) |
 | `lockon` / `lockoff` | Turn a password screen for new sessions on or off |
@@ -473,7 +474,7 @@ Android doesn't let apps read some network details without root, so these fail i
 | `ip route`, `route -n` | A note, and `myip` for your addresses |
 | `netstat` | A note, and `nmap localhost` for this phone's open ports |
 
-`ss` is airierTermux's Screenshots folder shortcut, not the network tool.
+`ss` takes a screenshot in airierTermux. The network tool is still there as `command ss`, and `ports` uses it for you.
 
 </details>
 
@@ -530,6 +531,17 @@ The font doesn't have the icons. Run `chfont` and pick any font; all the ones it
 </details>
 
 ## Screenshots
+
+Take your own with `ss`. It frames the terminal like the pictures below: a window with a title bar, rounded corners and a shadow, on a colour gradient, the look of [Awesomeshot](https://github.com/Awesomesh0t/awesomeshot). Taking one needs root (`airier root on`). Without root, take a screenshot with your phone's buttons and run `ss last` to frame it.
+
+| Command | What it does |
+| --- | --- |
+| `ss` | The terminal as it is now, cropped to the text |
+| `ss 5` | Waits 5 seconds, then the whole screen, so you can switch apps |
+| `ss last` | Frames the newest screenshot in your Screenshots folder |
+| `ss photo.png` | Frames any picture |
+
+They're saved in your Screenshots folder as `airier-<date>.png`; `shots` takes you there.
 
 > These screenshots are from the original myTermux project. To replace them with your own, see [docs/screenshots](docs/screenshots/README.md). Taken with [Awesomeshot](https://github.com/mayTermux/awesomeshot); the fetch is [rxfetch](https://github.com/mayTermux/rxfetch-termux).
 

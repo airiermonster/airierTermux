@@ -44,7 +44,8 @@ storage	Let Termux see your phone's files
 sd	Go to your phone's main storage
 dl	Go to Downloads
 dcim	Go to Camera photos
-ss	Go to Screenshots
+ss	Take a framed screenshot of the terminal
+shots	Go to Screenshots
 ms	Go to Movies
 ds	Go to Documents
 open file.pdf	Open a file in an Android app

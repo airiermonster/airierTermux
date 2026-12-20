@@ -5,8 +5,8 @@
 #   sudo -s          a root shell (red # root prompt). exit leaves it
 #
 # It finds root wherever Magisk, KernelSU or APatch put it, and keeps
-# Termux's programs on the PATH. Root gets its own home, ~/.suroot, so it
-# never leaves files in yours that you can't change.
+# Termux's programs on the PATH. Root gets its own home, ~/.suroot,
+# so it never leaves files in yours that you can't change.
 
 PREFIX="${PREFIX:-/data/data/com.termux/files/usr}"
 ROOT_HOME="${HOME}/.suroot"
