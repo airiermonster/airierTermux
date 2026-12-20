@@ -3,7 +3,7 @@
 All changes airierTermux makes to the original
 [myTermux](https://github.com/mayTermux/myTermux) by xShin.
 
-## 1.5.3 (not released yet)
+## 1.5.3 (20 December 2026)
 
 ### Added
 
@@ -16,6 +16,11 @@ All changes airierTermux makes to the original
 ### Changed
 
 - The Screenshots folder shortcut is now `shots` (it was `ss`).
+
+### Fixed
+
+- The tests can run on the phone itself. Before, one of them let go of
+  the phone's wake lock, so the phone slept and an SSH session dropped.
 
 ## 1.5.2 (20 December 2026)
 
